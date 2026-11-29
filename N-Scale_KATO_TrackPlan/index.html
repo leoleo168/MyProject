@@ -404,7 +404,7 @@ $('#btnMenu').onclick=()=>{showModal('<h3 style="margin:0 0 6px">預設軌道組
 /* ============ 車輛註冊表：車輛模型放在 trains/ 資料夾 ============ */
 const TRAINS={};
 function registerTrain(d){TRAINS[d.id]=d}
-const TRAIN_FILES=['trains/e5.js'];   // 新增車種：把新檔案路徑加在這裡
+const TRAIN_FILES=['trains/e5.js','trains/n700st.js','trains/e500.js','trains/emu3000.js'];   // 新增車種：把新檔案路徑加在這裡
 const GAP=1.5,CC=[0xc0392b,0x2874a6,0x27ae60,0xd4ac0d,0x7d3c98,0xe67e22];
 function loadTrains(){
   return loadScripts(TRAIN_FILES,'車輛檔').then(()=>{$('#selTrain').innerHTML=Object.keys(TRAINS).map(k=>`<option value="${k}">${TRAINS[k].name}</option>`).join('')})}
