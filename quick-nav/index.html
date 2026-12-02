@@ -56,7 +56,8 @@ header h1{font-size:22px;margin:0}
 .sheet{background:var(--card);width:100%;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92%;overflow-y:auto;user-select:text}
 .sheet h2{margin:0 0 12px;font-size:20px}
 label{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
-input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #374151;background:#111827;color:var(--text);font-size:16px;-webkit-user-select:text;user-select:text}
+input,select,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #374151;background:#111827;color:var(--text);font-size:16px;-webkit-user-select:text;user-select:text;font-family:inherit}
+textarea{height:200px;resize:none;font-size:12px;font-family:ui-monospace,Menlo,monospace}
 .colors{display:flex;gap:10px;flex-wrap:wrap}
 .colors i{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
 .colors i.sel{border-color:#fff}
@@ -68,6 +69,12 @@ input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #374151
 .b-save{background:var(--accent)}.b-cancel{background:#4b5563}.b-del{background:#dc2626}
 .b-map{width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:16px;font-weight:700}
 .hint{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.5}
+.sec{margin-top:22px;padding-top:14px;border-top:1px solid #374151}
+.sec h3{margin:0 0 4px;font-size:16px}
+.bk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bk button{border:0;border-radius:12px;padding:13px 6px;font-size:15px;font-weight:700;color:#fff;background:#374151}
+.bk button:active{filter:brightness(.8)}
+.bk .full{grid-column:1/-1}
 
 /* 地圖選點 */
 #mMap{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
@@ -139,7 +146,32 @@ input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #374151
     <option value="0">隱藏（畫面較簡潔）</option>
     <option value="1">顯示</option>
   </select>
+
+  <div class="sec">
+    <h3>💾 資料備份</h3>
+    <div class="hint" id="bkInfo"></div>
+    <div class="bk">
+      <button id="bkExport">📤 匯出備份檔</button>
+      <button id="bkImport">📥 匯入備份檔</button>
+      <button id="bkText" class="full">📝 文字備份／貼上還原</button>
+    </div>
+    <input type="file" id="bkFile" accept=".json,application/json,text/plain" style="display:none">
+  </div>
+
   <div class="row"><button class="b-save" id="sClose">完成</button></div>
+</div></div>
+
+<!-- 文字備份視窗 -->
+<div class="modal" id="mText"><div class="sheet">
+  <h2>文字備份</h2>
+  <div class="hint">下方是目前的備份內容，可「複製」後貼到備忘錄保存。要還原時，把備份文字貼進來，再按「匯入」。</div>
+  <label>備份內容</label>
+  <textarea id="tText" spellcheck="false"></textarea>
+  <div class="row">
+    <button class="b-cancel" id="tClose">關閉</button>
+    <button class="b-loc" id="tCopy" style="background:#0f766e">複製</button>
+    <button class="b-save" id="tImport">匯入</button>
+  </div>
 </div></div>
 
 <!-- 地圖選點 -->
@@ -176,7 +208,7 @@ document.getElementById('appleIcon').href = iconUrl;
 if ('serviceWorker' in navigator) {
   try {
     const swCode = `
-      const C='quicknav-v6';
+      const C='quicknav-v7';
       self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.add(self.registration.scope).catch(()=>{})))});
       self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
       self.addEventListener('fetch',e=>{
@@ -188,6 +220,9 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(swUrl).catch(()=>{});
   } catch(e){}
 }
+
+/* 要求持久儲存，降低資料被瀏覽器自動清除的機率 */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
 
 /* ===== 安裝提示 ===== */
 let deferredPrompt = null;
@@ -223,6 +258,7 @@ let settings = Object.assign({app: isIOS?'apple':'google', confirm:'0', mode:'dr
 if(!MODES[settings.mode]) settings.mode='driving';
 const save = () => localStorage.setItem(KEY, JSON.stringify(items));
 const saveS = () => localStorage.setItem(SKEY, JSON.stringify(settings));
+const LBK='quicknav_lastbackup';
 
 let editMode=false, editingId=null, selIcon=ICONS[0], selColor=COLORS[0], curLabel='';
 const $ = id => document.getElementById(id);
@@ -261,11 +297,11 @@ function render(){
   const g=$('grid'); g.className = editMode?'editing':'';
   const last = items.length-1;
   let h = items.map((it,i)=>`
-    <button class="big" style="background:${it.color}" data-id="${it.id}">
+    <button class="big" style="background:${esc(it.color)}" data-id="${it.id}">
       <span class="md">${MODES[modeOf(it)].icon}</span>
       <span class="del" data-act="del">✕</span>
       <span class="edit" data-act="edit">✏️ 編輯</span>
-      <span class="ic">${it.icon}</span>
+      <span class="ic">${esc(it.icon)}</span>
       <span class="nm">${esc(it.name)}</span>
       ${subLine(it)}
       <span class="mv">
@@ -346,9 +382,120 @@ $('eDel').onclick=()=>{
   if(confirm('確定刪除這個按鈕？')){ items=items.filter(x=>x.id!==editingId); save(); $('mEdit').classList.remove('show'); render(); }
 };
 $('btnEdit').onclick=()=>{editMode=!editMode;render()};
-$('btnSet').onclick=()=>{ $('sApp').value=settings.app; $('sConfirm').value=settings.confirm; $('sAddr').value=settings.showAddr; $('mSet').classList.add('show') };
+
+/* ===== 設定 ===== */
+function refreshBkInfo(){
+  const t = localStorage.getItem(LBK);
+  $('bkInfo').textContent = '目前共 '+items.length+' 個按鈕。' + (t ? '上次備份：'+new Date(t).toLocaleString('zh-TW') : '尚未備份過，建議先匯出一份。');
+}
+$('btnSet').onclick=()=>{
+  $('sApp').value=settings.app; $('sConfirm').value=settings.confirm; $('sAddr').value=settings.showAddr;
+  refreshBkInfo();
+  $('mSet').classList.add('show');
+};
 $('sClose').onclick=()=>{ settings.app=$('sApp').value; settings.confirm=$('sConfirm').value; settings.showAddr=$('sAddr').value; saveS(); $('mSet').classList.remove('show'); render(); };
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show') }));
+
+/* ===== 匯入／匯出 ===== */
+function buildBackup(){
+  return { app:'quicknav', version:1, exportedAt:new Date().toISOString(), items, settings };
+}
+function markBackup(){ localStorage.setItem(LBK, new Date().toISOString()); refreshBkInfo(); }
+function stamp(){
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes());
+}
+async function exportFile(){
+  const text = JSON.stringify(buildBackup(), null, 2);
+  const name = 'quicknav-backup-'+stamp()+'.json';
+  const file = new File([text], name, {type:'application/json'});
+  try{
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      await navigator.share({files:[file], title:'快速導航備份'});
+      markBackup(); return;
+    }
+  }catch(e){
+    if (e && e.name==='AbortError') return; /* 使用者取消分享 */
+  }
+  try{
+    const url = URL.createObjectURL(new Blob([text],{type:'application/json'}));
+    const a = document.createElement('a');
+    a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    markBackup();
+  }catch(e){
+    alert('匯出檔案失敗，請改用「文字備份」。');
+  }
+}
+function cleanItem(x){
+  if(!x || typeof x!=='object') return null;
+  const name = String(x.name||'').trim().slice(0,12);
+  if(!name) return null;
+  return {
+    id: Number(x.id)||Date.now()+Math.floor(Math.random()*100000),
+    name,
+    dest: String(x.dest||''),
+    label: String(x.label||''),
+    icon: String(x.icon||'📍'),
+    color: /^#[0-9a-fA-F]{3,8}$/.test(x.color) ? x.color : COLORS[0],
+    mode: (x.mode==='default' || MODES[x.mode]) ? x.mode : 'default'
+  };
+}
+function importText(text){
+  let data;
+  try{ data = JSON.parse(text); }catch(e){ alert('內容不是有效的備份格式（JSON 解析失敗）。'); return false; }
+  const arr = Array.isArray(data) ? data : data && data.items;
+  if(!Array.isArray(arr)){ alert('找不到按鈕資料，請確認是本 App 匯出的備份。'); return false; }
+  const list = arr.map(cleanItem).filter(Boolean);
+  if(!list.length && arr.length){ alert('備份內容沒有可用的按鈕。'); return false; }
+  /* 避免重複 id */
+  const seen = new Set();
+  list.forEach(it=>{ while(seen.has(it.id)) it.id++; seen.add(it.id); });
+  if(!confirm('將以備份內容「覆蓋」目前資料：\n備份有 '+list.length+' 個按鈕，目前有 '+items.length+' 個。\n\n確定要匯入嗎？')) return false;
+  items = list;
+  if (data && !Array.isArray(data) && data.settings && typeof data.settings==='object'){
+    const s = data.settings;
+    if(['google','apple','waze'].includes(s.app)) settings.app=s.app;
+    if(s.confirm==='0'||s.confirm==='1') settings.confirm=s.confirm;
+    if(s.showAddr==='0'||s.showAddr==='1') settings.showAddr=s.showAddr;
+    if(MODES[s.mode]) settings.mode=s.mode;
+    saveS();
+  }
+  save(); renderModeBar(); render(); refreshBkInfo();
+  alert('✅ 匯入完成，共 '+list.length+' 個按鈕。');
+  return true;
+}
+$('bkExport').onclick = exportFile;
+$('bkImport').onclick = ()=>{ $('bkFile').value=''; $('bkFile').click(); };
+$('bkFile').onchange = e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{ importText(String(r.result||'')); };
+  r.onerror = ()=>alert('讀取檔案失敗');
+  r.readAsText(f);
+};
+$('bkText').onclick = ()=>{
+  $('tText').value = JSON.stringify(buildBackup(), null, 2);
+  $('mText').classList.add('show');
+};
+$('tClose').onclick = ()=>$('mText').classList.remove('show');
+$('tCopy').onclick = async ()=>{
+  const t = $('tText');
+  try{
+    await navigator.clipboard.writeText(t.value);
+  }catch(e){
+    t.focus(); t.select(); t.setSelectionRange(0, t.value.length);
+    try{ document.execCommand('copy'); }catch(_){}
+  }
+  markBackup();
+  alert('已複製備份文字，請貼到備忘錄保存。');
+};
+$('tImport').onclick = ()=>{
+  const v = $('tText').value.trim();
+  if(!v){ alert('請先貼上備份文字'); return; }
+  if(importText(v)) $('mText').classList.remove('show');
+};
 
 /* ===== 地圖選點（Leaflet + OpenStreetMap） ===== */
 let map=null, marker=null, picked=null, leafletReady=null;
