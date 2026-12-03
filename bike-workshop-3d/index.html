@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>單車工坊 3D | Bike Workshop Tycoon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        /* ===== 全域樣式 ===== */
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --line: #334155;
+            --txt: #f1f5f9;
+            --sub: #94a3b8;
+            --c: #38bdf8;
+            --c2: #06b6d4;
+            --ok: #22c55e;
+            --bad: #ef4444;
+            --warn: #f59e0b
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--txt);
+            font-family: 'Noto Sans TC', system-ui, sans-serif
+        }
+
+        canvas#c {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer
+        }
+
+        .panel {
+            background: rgba(15, 23, 42, .82);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .35)
+        }
+
+        kbd {
+            background: #0b1220;
+            border: 1px solid var(--line);
+            border-bottom-width: 2px;
+            border-radius: 6px;
+            padding: 1px 7px;
+            font-size: .78rem;
+            color: var(--c);
+            font-family: inherit;
+            margin-right: 2px
+        }
+
+        #langBtn {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 60;
+            background: var(--card);
+            color: var(--c);
+            border: 1px solid var(--c);
+            border-radius: 999px;
+            padding: 7px 16px;
+            font-weight: 700;
+            transition: .2s
+        }
+
+        #langBtn:hover {
+            background: var(--c);
+            color: #0f172a
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 50px 22px 24px;
+            overflow: auto;
+            background: radial-gradient(ellipse at top, rgba(15, 23, 42, .8), rgba(15, 23, 42, .96))
+        }
+
+        .overlay.center {
+            justify-content: center
+        }
+
+        .overlay.bottom {
+            justify-content: flex-end;
+            background: linear-gradient(transparent 35%, rgba(15, 23, 42, .94))
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, var(--c), var(--c2), #a5f3fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center
+        }
+
+        .subtitle {
+            color: var(--sub);
+            margin: 6px 0 14px;
+            text-align: center
+        }
+
+        .btn {
+            background: linear-gradient(90deg, var(--c), var(--c2));
+            color: #06202b;
+            font-weight: 700;
+            border: 0;
+            border-radius: 12px;
+            padding: 10px 22px;
+            font-size: 1rem;
+            margin: 6px;
+            transition: .2s
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(56, 189, 248, .3)
+        }
+
+        .btn.ghost {
+            background: transparent;
+            color: var(--c);
+            border: 1px solid var(--c)
+        }
+
+        .btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none
+        }
+
+        #stats {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 12px
+        }
+
+        .chip {
+            padding: 7px 14px;
+            font-size: .92rem;
+            background: rgba(15, 23, 42, .85);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            font-weight: 700
+        }
+
+        .chip.money {
+            color: #fde68a;
+            border-color: #a16207
+        }
+
+        #tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px
+        }
+
+        .tabbtn {
+            background: var(--card);
+            color: var(--sub);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 8px 22px;
+            font-weight: 700
+        }
+
+        .tabbtn.on {
+            color: #06202b;
+            background: var(--c);
+            border-color: var(--c)
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            width: min(1000px, 100%)
+        }
+
+        .bcard {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px;
+            color: var(--txt);
+            transition: .25s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+            text-align: left;
+            display: flex;
+            flex-direction: column
+        }
+
+        .bcard:hover {
+            transform: translateY(-4px);
+            border-color: var(--c);
+            box-shadow: 0 12px 30px rgba(56, 189, 248, .22)
+        }
+
+        .bcard i.big {
+            font-size: 2rem;
+            color: var(--c);
+            margin-bottom: 8px
+        }
+
+        .bcard h3 {
+            font-size: 1.15rem;
+            margin-bottom: 4px
+        }
+
+        .bcard p {
+            color: var(--sub);
+            font-size: .85rem;
+            line-height: 1.55;
+            flex: 1
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: .84rem;
+            color: var(--sub)
+        }
+
+        .row b {
+            color: #fff
+        }
+
+        .money-t {
+            color: #fde68a !important;
+            font-weight: 900
+        }
+
+        .pips {
+            display: flex;
+            gap: 5px;
+            margin: 8px 0
+        }
+
+        .pips i {
+            flex: 1;
+            height: 8px;
+            border-radius: 99px;
+            background: #0b1220;
+            border: 1px solid var(--line)
+        }
+
+        .pips i.on {
+            background: linear-gradient(90deg, var(--c), var(--c2));
+            border-color: var(--c)
+        }
+
+        .sw {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            vertical-align: -2px;
+            border: 1px solid #fff4
+        }
+
+        details.ctrl {
+            margin-top: 18px;
+            width: min(1000px, 100%);
+            padding: 12px 18px
+        }
+
+        details.ctrl summary {
+            color: var(--c);
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .ctrl ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 7px 20px;
+            font-size: .85rem;
+            color: #cbd5e1;
+            margin-top: 10px
+        }
+
+        .note {
+            margin-top: 10px;
+            font-size: .78rem;
+            color: var(--sub);
+            text-align: center;
+            max-width: 760px
+        }
+
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none
+        }
+
+        #tasks {
+            position: absolute;
+            left: 14px;
+            top: 14px;
+            width: 250px;
+            max-height: 68vh;
+            overflow: auto;
+            padding: 12px 14px
+        }
+
+        #tasks h3 {
+            font-size: .9rem;
+            color: var(--c);
+            margin-bottom: 6px
+        }
+
+        #orderInfo {
+            font-size: .76rem;
+            color: #fde68a;
+            margin-bottom: 8px;
+            line-height: 1.5
+        }
+
+        #taskList {
+            list-style: none;
+            font-size: .8rem
+        }
+
+        #taskList li {
+            padding: 4px 6px;
+            border-radius: 7px;
+            color: var(--sub)
+        }
+
+        #taskList li.cur {
+            background: rgba(56, 189, 248, .16);
+            color: #fff;
+            font-weight: 700
+        }
+
+        #taskList li.done {
+            color: var(--ok);
+            text-decoration: line-through;
+            opacity: .8
+        }
+
+        #banner {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            width: min(560px, calc(100vw - 660px));
+            min-width: 280px;
+            text-align: center
+        }
+
+        #bannerTitle {
+            font-weight: 900;
+            color: var(--c);
+            font-size: 1rem
+        }
+
+        #bannerHint {
+            font-size: .82rem;
+            color: #cbd5e1;
+            margin-top: 3px;
+            line-height: 1.45
+        }
+
+        #topRight {
+            position: absolute;
+            top: 14px;
+            right: 90px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            pointer-events: auto
+        }
+
+        #topRight .chip {
+            padding: 7px 12px;
+            font-size: .88rem
+        }
+
+        #topRight button.chip {
+            color: var(--txt)
+        }
+
+        #topRight button.chip:hover {
+            border-color: var(--c);
+            color: var(--c)
+        }
+
+        #timer.late {
+            color: var(--bad)
+        }
+
+        #cross {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            margin: -7px;
+            border: 2px solid rgba(255, 255, 255, .85);
+            border-radius: 50%;
+            transition: .15s
+        }
+
+        #cross.act {
+            border-color: var(--c);
+            box-shadow: 0 0 12px var(--c);
+            transform: scale(1.5)
+        }
+
+        #targetLabel {
+            position: absolute;
+            left: 50%;
+            top: calc(50% + 30px);
+            transform: translateX(-50%);
+            font-size: .9rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, .88);
+            white-space: nowrap
+        }
+
+        #targetLabel:empty {
+            display: none
+        }
+
+        #targetLabel.bad {
+            color: var(--bad)
+        }
+
+        #targetLabel.ok {
+            color: var(--c)
+        }
+
+        #ring {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 70px;
+            height: 70px;
+            margin: -35px;
+            border-radius: 50%;
+            background: conic-gradient(var(--c) var(--p, 0%), rgba(255, 255, 255, .12) 0);
+            -webkit-mask: radial-gradient(circle, transparent 28px, #000 29px);
+            mask: radial-gradient(circle, transparent 28px, #000 29px)
+        }
+
+        #toast {
+            position: absolute;
+            left: 50%;
+            bottom: 110px;
+            transform: translateX(-50%);
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: .9rem;
+            background: rgba(15, 23, 42, .95);
+            border: 1px solid var(--c);
+            opacity: 0;
+            transition: opacity .25s;
+            max-width: 90vw;
+            text-align: center
+        }
+
+        #toast.show {
+            opacity: 1
+        }
+
+        #toast.bad {
+            border-color: var(--bad);
+            color: #fecaca
+        }
+
+        #toast.good {
+            border-color: var(--ok);
+            color: #bbf7d0
+        }
+
+        #toolbar {
+            position: absolute;
+            left: 50%;
+            bottom: 16px;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            pointer-events: auto
+        }
+
+        .tool {
+            width: 100px;
+            padding: 8px 4px;
+            text-align: center;
+            font-size: .76rem;
+            background: rgba(15, 23, 42, .85);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            color: var(--sub);
+            transition: .15s;
+            position: relative
+        }
+
+        .tool i {
+            display: block;
+            font-size: 1.25rem;
+            margin-bottom: 3px
+        }
+
+        .tool.on {
+            border-color: var(--c);
+            color: #fff;
+            box-shadow: 0 0 14px rgba(56, 189, 248, .45);
+            background: rgba(56, 189, 248, .18)
+        }
+
+        .tool.need {
+            border-color: var(--warn);
+            color: #fde68a;
+            animation: needPulse 1s infinite
+        }
+
+        .tool.need::after {
+            content: attr(data-need);
+            position: absolute;
+            top: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--warn);
+            color: #1f1300;
+            font-size: .62rem;
+            font-weight: 900;
+            border-radius: 99px;
+            padding: 1px 8px;
+            white-space: nowrap
+        }
+
+        .tool.need.on {
+            border-color: var(--ok);
+            color: #fff;
+            animation: none;
+            box-shadow: 0 0 14px rgba(34, 197, 94, .5)
+        }
+
+        .tool.need.on::after {
+            background: var(--ok);
+            color: #052e16
+        }
+
+        @keyframes needPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 rgba(245, 158, 11, 0)
+            }
+
+            50% {
+                box-shadow: 0 0 16px rgba(245, 158, 11, .8)
+            }
+        }
+
+        #tunePanel,
+        #pumpPanel {
+            position: absolute;
+            right: 14px;
+            top: 70px;
+            width: 300px;
+            padding: 14px;
+            font-size: .84rem
+        }
+
+        #pumpPanel {
+            top: auto;
+            bottom: 100px
+        }
+
+        .ptitle {
+            font-weight: 900;
+            color: var(--c);
+            margin-bottom: 10px
+        }
+
+        .prow {
+            margin: 8px 0
+        }
+
+        .prow>span {
+            display: block;
+            color: var(--sub);
+            margin-bottom: 3px
+        }
+
+        .bar {
+            position: relative;
+            height: 12px;
+            background: #0b1220;
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid var(--line)
+        }
+
+        .bar i {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, var(--c), var(--c2));
+            width: 0
+        }
+
+        .bar i.noise {
+            background: linear-gradient(90deg, var(--ok), var(--warn), var(--bad))
+        }
+
+        .bar .zone {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: rgba(34, 197, 94, .55);
+            z-index: 1
+        }
+
+        .dots {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+            flex-wrap: wrap
+        }
+
+        .dots b {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            background: #0b1220;
+            border: 1px solid var(--line);
+            font-size: .65rem;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .dots b.cur {
+            border-color: var(--c);
+            color: var(--c)
+        }
+
+        .dots b.ok {
+            background: var(--ok);
+            color: #052e16
+        }
+
+        .small {
+            color: var(--sub);
+            font-size: .75rem;
+            line-height: 1.6;
+            margin-top: 8px
+        }
+
+        .endcard {
+            padding: 20px 26px;
+            width: min(520px, 100%);
+            text-align: center;
+            margin-bottom: 16px
+        }
+
+        .endcard h2 {
+            color: var(--c);
+            font-size: 1.6rem;
+            margin-bottom: 6px
+        }
+
+        .endcard .stars {
+            font-size: 1.5rem;
+            margin: 4px 0
+        }
+
+        .bill {
+            text-align: left;
+            margin: 10px 0;
+            font-size: .9rem
+        }
+
+        .bill div {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px dashed var(--line);
+            color: var(--sub)
+        }
+
+        .bill div b {
+            color: #fff
+        }
+
+        .bill .tot {
+            border: 0;
+            font-size: 1.25rem;
+            color: #fde68a
+        }
+
+        .bill .tot b {
+            color: #fde68a
+        }
+
+        @media(max-width:900px) {
+            #tasks {
+                display: none
+            }
+
+            #banner {
+                width: calc(100vw - 30px);
+                top: 60px
+            }
+
+            #topRight {
+                right: 80px
+            }
+
+            .tool {
+                width: 70px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <button id="langBtn" onclick="toggleLang()">EN</button>
+
+    <!-- ===== 遊戲 HUD ===== -->
+    <div id="hud" class="hidden">
+        <div id="tasks" class="panel">
+            <h3 data-i18n="tasks"></h3>
+            <div id="orderInfo"></div>
+            <ol id="taskList" style="padding-left:18px"></ol>
+        </div>
+        <div id="banner" class="panel">
+            <div id="bannerTitle"></div>
+            <div id="bannerHint"></div>
+        </div>
+        <div id="topRight">
+            <span class="chip"><i class="fa-regular fa-clock"></i> <span id="timer">00:00</span></span>
+            <button class="chip" onclick="toggleHints()" title="H"><i class="fa-solid fa-lightbulb"></i></button>
+            <button class="chip" onclick="toggleSound()"><i class="fa-solid fa-volume-high" id="sndIcon"></i></button>
+            <button class="chip" onclick="pauseGame()"><i class="fa-solid fa-pause"></i></button>
+        </div>
+        <div id="cross"></div>
+        <div id="targetLabel"></div>
+        <div id="ring" class="hidden"></div>
+        <div id="toast"></div>
+        <div id="toolbar"></div>
+        <div id="torquePanel" class="panel hidden"
+            style="position:absolute;left:14px;bottom:100px;padding:12px 16px;text-align:center">
+            <div style="color:var(--c);font-weight:900;font-size:.85rem" data-i18n="tq_title"></div>
+            <div style="font-size:2rem;font-weight:900;margin:4px 0"><span id="nmVal">20</span> <small
+                    style="font-size:.9rem;color:var(--sub)">N·m</small></div>
+            <div style="color:var(--sub);font-size:.75rem" data-i18n="tq_keys"></div>
+        </div>
+        <div id="tunePanel" class="panel hidden">
+            <div class="ptitle" id="tuneTitle"></div>
+            <div class="prow"><span data-i18n="tension"></span>
+                <div class="bar"><i id="tBar"></i></div>
+            </div>
+            <div class="prow"><span data-i18n="noise"></span>
+                <div class="bar"><i class="noise" id="nBar"></i></div>
+            </div>
+            <div class="prow"><span><span data-i18n="gear"></span> <b id="gearTxt" style="color:#fff"></b></span>
+                <div class="dots" id="gearDots"></div>
+            </div>
+            <div class="small" data-i18n="tune_keys"></div>
+        </div>
+        <div id="pumpPanel" class="panel hidden">
+            <div class="ptitle" data-i18n="pump_title"></div>
+            <div class="prow"><span><span data-i18n="p_wheelF"></span> <b id="psiF"></b></span>
+                <div class="bar">
+                    <div class="zone" id="zoneF"></div><i id="barF"></i>
+                </div>
+            </div>
+            <div class="prow"><span><span data-i18n="p_wheelR"></span> <b id="psiR"></b></span>
+                <div class="bar">
+                    <div class="zone" id="zoneR"></div><i id="barR"></i>
+                </div>
+            </div>
+            <div class="small" data-i18n="pump_keys"></div>
+        </div>
+    </div>
+
+    <!-- ===== 店面(主選單) ===== -->
+    <div id="menu" class="overlay">
+        <h1 data-i18n="title"></h1>
+        <p class="subtitle" data-i18n="sub"></p>
+        <div id="stats"></div>
+        <div id="tabs"></div>
+        <div id="hubBody" class="cards"></div>
+        <details class="panel ctrl">
+            <summary><i class="fa-solid fa-keyboard"></i> <span data-i18n="controls"></span></summary>
+            <ul>
+                <li><kbd>W A S D</kbd> <span data-i18n="c_move"></span></li>
+                <li><kbd>Mouse</kbd> <span data-i18n="c_look"></span></li>
+                <li><kbd>LMB</kbd><kbd>E</kbd> <span data-i18n="c_pick"></span></li>
+                <li><kbd>Q</kbd> <span data-i18n="c_drop"></span></li>
+                <li><kbd>LMB</kbd> <span data-i18n="c_use"></span></li>
+                <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> <span data-i18n="c_tool"></span></li>
+                <li><kbd>[</kbd><kbd>]</kbd><kbd>Wheel</kbd> <span data-i18n="c_torque"></span></li>
+                <li><kbd>F</kbd><kbd>Z</kbd><kbd>X</kbd><kbd>Wheel</kbd> <span data-i18n="c_tune"></span></li>
+                <li><kbd>R</kbd> <span data-i18n="c_bleed"></span></li>
+                <li><kbd>H</kbd> <span data-i18n="c_hint"></span></li>
+                <li><kbd>Esc</kbd>/<kbd>P</kbd> <span data-i18n="c_pause"></span></li>
+            </ul>
+        </details>
+        <p class="note" data-i18n="note"></p>
+        <button class="btn ghost" style="margin-top:8px;font-size:.8rem;padding:6px 14px" onclick="resetSave()"
+            data-i18n="reset"></button>
+    </div>
+
+    <!-- 暫停 -->
+    <div id="pause" class="overlay center hidden">
+        <h1 data-i18n="pause"></h1>
+        <p class="subtitle" data-i18n="resume_tip"></p>
+        <div><button class="btn" onclick="resumeGame()" data-i18n="resume"></button><button class="btn ghost"
+                onclick="backToMenu()" data-i18n="giveup"></button></div>
+    </div>
+
+    <!-- 結算 -->
+    <div id="end" class="overlay bottom hidden">
+        <div class="panel endcard">
+            <h2 data-i18n="done_title"></h2>
+            <div class="stars" id="endStars"></div>
+            <div class="bill" id="bill"></div>
+            <button class="btn" onclick="backToMenu()" data-i18n="to_shop"></button>
+        </div>
+    </div>
+
+    <!-- 載入順序很重要:three.js → bikes.js(車種模型) → 下方主程式 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="bikes.js"></script>
+    <script>
+        /* =====================================================================
+           一、雙語文字(車種名稱與說明改放在 bikes.js)
+           ===================================================================== */
+        const I18N = {
+            zh: {
+                title: '單車工坊 3D 經營版', sub: '接訂單、組車子、賺錢、買設備,把小店做成名店',
+                tab_orders: '📋 訂單板', tab_shop: '🛠 設備商店', reset: '重置存檔', reset_ask: '確定要清除所有進度重新開始嗎?',
+                st_day: '第 {0} 天', st_rep: '聲望 {0}', st_done: '完成 {0} 單',
+                o_empty: '目前沒有訂單', o_cust: '客戶:{0}', o_limit: '期限', o_minq: '最低品質', o_reward: '報酬', o_color: '指定顏色', o_accept: '接下訂單',
+                cust: ['王小明', '林太太', '陳教練', '張同學', '李大哥', '黃小姐', '吳阿伯', '周老師'],
+                lvl: '等級 {0}/{1}', buy: '購買 ${0}', maxed: '已滿級', nomoney: '錢不夠', bought: '購買成功!',
+                up_bolt: '電動鎖螺絲工具', up_bolt_d: '鎖螺絲所需時間減少 15%/級。',
+                up_move: '輕量推車與鞋墊', up_move_d: '走路速度增加 20%/級,跑零件更快。',
+                up_qual: '精密量具組', up_qual_d: '基礎品質 +6/級,讓成品更精準、客戶更滿意。',
+                up_pump: '電動打氣機', up_pump_d: '打氣速度增加 50%/級。',
+                up_tune: '變速調校台', up_tune_d: '調整變速器更容易:判定範圍加大、所需穩定時間縮短。',
+                up_prem: '高級零件庫', up_prem_d: '所有訂單報酬增加 12%/級。',
+                order_info: '客戶 {0} · 品質需 ≥{1} · 報酬 ${2}',
+                tq_title: '扭力設定', tq_keys: '[ ] 或滾輪調整', l_spec: '規格 {0} N·m(目前設定 {1})', c_torque: '扭力板手:調整扭力設定(1~60 N·m)',
+                t_under: '喀!在 {0} N·m 就停了,規格要 {1} N·m。請調高設定再鎖', t_over_t: '設定 {0} N·m 超過規格 {1} N·m,螺絲鎖壞了!(失誤+1)', t_click: '喀!達到設定扭力',
+                steps: '個步驟',
+                controls: '操作說明', c_move: '移動(Shift 加速)', c_look: '轉視角(滑鼠 / 方向鍵 / 按住右鍵拖曳)', c_pick: '撿起零件(左鍵或 E)', c_drop: '放回桌上 / 離開調整',
+                c_use: '放置零件・鎖螺絲・打氣(按住)', c_tool: '切換工具:徒手/扭力板手/六角/打氣筒', c_tune: '調變速器:F 開始/換檔、Z X 粗調、滾輪微調', c_bleed: '打氣時洩壓(按住)', c_hint: '開關提示光柱', c_pause: '暫停',
+                note: '建議用電腦(鍵盤+滑鼠)遊玩。點擊畫面會鎖定滑鼠,Esc 暫停。若無法鎖定滑鼠,請按住右鍵拖曳轉視角。進度會自動存在瀏覽器。',
+                pause: '遊戲暫停', resume_tip: '訂單計時仍在進行,請盡快回來', resume: '繼續遊戲', giveup: '放棄訂單回店面', to_shop: '回店面',
+                tasks: '組裝進度', step: '步驟 {0}/{1}',
+                tool_hand: '徒手', tool_wrench: '扭力板手', tool_allen: '六角扳手', tool_pump: '打氣筒', need_tag: '👈 需要',
+                p_fork: '前叉', p_wheelF: '前輪', p_wheelR: '後輪', p_bar: '龍頭與把手', p_crank: '曲柄組(含大盤)', p_pedalR: '右踏板', p_pedalL: '左踏板',
+                p_derail: '後變速器', p_chain: '鏈條', p_seat: '座管與坐墊', p_brakeF: '前煞車', p_brakeR: '後煞車',
+                p_tune: '調整後變速器', p_tune_bmx: '調整鏈條張力', p_pump: '輪胎打氣',
+                tip_pedalL: '(左踏板要繞到車子另一側)', tip_disc: '(碟煞卡鉗在車子左側,要繞過去)',
+                h_find: '到四周桌台找出「{0}」,對準後按左鍵(或 E)撿起 {1}', h_place: '走到車旁,對準藍色虛影,按左鍵安裝(Q 放回){0}', h_place_tool: ' — 裝好後要用:【{0}】(下方工具列會閃黃燈)',
+                h_bolt: '換對工具,對準發光螺絲,按住左鍵鎖緊({0}/{1})— 需要:{2}',
+                h_tune: '走近車子後按 F 開始調整', h_pump: '按 4 拿打氣筒,對準輪胎的紅色氣嘴,按住左鍵打氣。目標 {0}–{1} PSI,在綠色範圍內放開即完成',
+                t_wrong_part: '現在還不需要這個!目前:{0}', t_dropped: '已放回桌上', t_aim: '請對準藍色虛影再按左鍵',
+                t_wrong_tool: '工具不對!需要【{0}】(按數字鍵切換,不扣分)', t_bolt_ok: '鎖緊了!', t_step_ok: '✔ 完成:{0}', t_placed: '已放上,接著鎖緊螺絲 — 請用【{0}】',
+                t_fallback: '無法鎖定滑鼠:請按住右鍵拖曳轉視角', t_over: '氣壓太高了!按住 R 洩壓後再放開', t_low: '氣壓還不夠,繼續打氣', t_wheel_ok: '氣壓剛剛好!', t_gear_ok: '這個檔位OK!按 F 換下一檔',
+                l_pick: '[左鍵 / E] 撿起 {0}', l_place: '[左鍵] 安裝 {0}', l_bolt: '按住左鍵:鎖緊({0})', l_pump: '按住左鍵:打氣 {0} PSI', l_pumptool: '請先按 4 拿打氣筒', l_valve: '請對準輪胎的氣嘴(紅色小蓋)', l_wrongpick: '{0}(現在還不用)',
+                tune_title: '後變速器調整', tune_title2: '鏈條張力調整', tension: '線張力', noise: '鏈條噪音(綠色=安靜)', gear: '目前檔位:',
+                tune_keys: '<kbd>Z</kbd><kbd>X</kbd> 粗調(按住)・<kbd>滾輪</kbd> 微調・<kbd>F</kbd> 換檔・<kbd>Q</kbd> 離開。噪音降到最低並維持一下才算通過;每個檔位都要通過!',
+                pump_title: '輪胎氣壓', pump_keys: '綠色為目標氣壓。對準氣嘴按住左鍵打氣,放開時在範圍內即完成;太高按住 <kbd>R</kbd> 洩壓。',
+                done_title: '🎉 交車完成!', b_cust: '客戶', b_q: '成品品質', b_need: '客戶要求品質', b_base: '基本報酬', b_qf: '品質係數', b_tm: '準時獎金', b_late: '逾時折扣', b_pen: '品質未達標:依差距扣減(最多 -40%)', b_time: '用時', b_total: '本單收入', b_rep: '聲望 +1', b_rep2: '聲望 -1'
+            },
+            en: {
+                title: 'Bike Workshop 3D Tycoon', sub: 'Take orders, build bikes, earn money, buy gear — grow your little shop',
+                tab_orders: '📋 Orders', tab_shop: '🛠 Gear Shop', reset: 'Reset save', reset_ask: 'Erase all progress and start over?',
+                st_day: 'Day {0}', st_rep: 'Reputation {0}', st_done: '{0} done',
+                o_empty: 'No orders right now', o_cust: 'Customer: {0}', o_limit: 'Deadline', o_minq: 'Min quality', o_reward: 'Reward', o_color: 'Color', o_accept: 'Accept order',
+                cust: ['Ming', 'Mrs. Lin', 'Coach Chen', 'Chang', 'Big Lee', 'Ms. Huang', 'Mr. Wu', 'Teacher Chou'],
+                lvl: 'Level {0}/{1}', buy: 'Buy ${0}', maxed: 'Maxed', nomoney: 'Not enough money', bought: 'Purchased!',
+                up_bolt: 'Power bolt driver', up_bolt_d: 'Bolts tighten 15% faster per level.',
+                up_move: 'Light cart & insoles', up_move_d: 'Walk 20% faster per level.',
+                up_qual: 'Precision gauges', up_qual_d: '+6 base quality per level — happier customers.',
+                up_pump: 'Electric pump', up_pump_d: 'Pumping 50% faster per level.',
+                up_tune: 'Tuning bench', up_tune_d: 'Easier derailleur tuning: wider tolerance, shorter hold time.',
+                up_prem: 'Premium parts stock', up_prem_d: 'All order rewards +12% per level.',
+                order_info: '{0} · quality ≥{1} · reward ${2}',
+                tq_title: 'Torque setting', tq_keys: '[ ] or mouse wheel', l_spec: 'Spec {0} N·m (set: {1})', c_torque: 'Torque wrench: adjust setting (1–60 N·m)',
+                t_under: 'Click at {0} N·m, but spec is {1} N·m. Raise the setting and retry', t_over_t: '{0} N·m exceeds spec {1} N·m — bolt damaged! (+1 mistake)', t_click: 'Click! Torque reached',
+                steps: 'steps',
+                controls: 'Controls', c_move: 'Move (Shift to sprint)', c_look: 'Look (mouse / arrows / hold right-click & drag)', c_pick: 'Pick up a part (left click or E)', c_drop: 'Put back / leave tuning',
+                c_use: 'Place part · tighten bolts · pump (hold)', c_tool: 'Tools: hand / torque wrench / allen / pump', c_tune: 'Tune: F start/shift gear, Z X coarse, wheel fine', c_bleed: 'Bleed air while pumping (hold)', c_hint: 'Toggle hint beam', c_pause: 'Pause',
+                note: 'Best on a computer (keyboard + mouse). Click to lock the mouse, Esc to pause. If locking fails, hold right-click and drag. Progress is saved in your browser.',
+                pause: 'Paused', resume_tip: 'The order timer keeps running — hurry back', resume: 'Resume', giveup: 'Abandon order', to_shop: 'Back to shop',
+                tasks: 'Progress', step: 'Step {0}/{1}',
+                tool_hand: 'Hands', tool_wrench: 'Torque wrench', tool_allen: 'Allen key', tool_pump: 'Pump', need_tag: '👈 Need',
+                p_fork: 'Fork', p_wheelF: 'Front wheel', p_wheelR: 'Rear wheel', p_bar: 'Stem & handlebar', p_crank: 'Crankset', p_pedalR: 'Right pedal', p_pedalL: 'Left pedal',
+                p_derail: 'Rear derailleur', p_chain: 'Chain', p_seat: 'Seatpost & saddle', p_brakeF: 'Front brake', p_brakeR: 'Rear brake',
+                p_tune: 'Tune rear derailleur', p_tune_bmx: 'Adjust chain tension', p_pump: 'Inflate tires',
+                tip_pedalL: '(walk to the other side of the bike)', tip_disc: '(disc caliper goes on the left side — walk around)',
+                h_find: 'Find "{0}" on the tables around the room, aim and left-click (or press E) {1}', h_place: 'Walk to the bike, aim at the blue ghost and click to install (Q to put back){0}', h_place_tool: ' — afterwards use: [{0}] (the toolbar will blink yellow)',
+                h_bolt: 'Use the right tool, aim at a glowing bolt, hold left click ({0}/{1}) — needs: {2}',
+                h_tune: 'Stand near the bike and press F to start', h_pump: 'Press 4 for the pump, aim at the red valve cap and hold left click. Target {0}–{1} PSI — release inside the green zone',
+                t_wrong_part: 'Not needed yet! Current: {0}', t_dropped: 'Put back on the table', t_aim: 'Aim at the blue ghost first',
+                t_wrong_tool: 'Wrong tool! Need [{0}] (press a number key — no penalty)', t_bolt_ok: 'Tight!', t_step_ok: '✔ Done: {0}', t_placed: 'Placed — now tighten the bolts with [{0}]',
+                t_fallback: 'Mouse lock unavailable: hold right-click and drag to look', t_over: 'Too much pressure! Hold R to bleed, then release', t_low: 'Not enough pressure yet', t_wheel_ok: 'Perfect pressure!', t_gear_ok: 'Gear OK! Press F for the next one',
+                l_pick: '[Click / E] Pick up {0}', l_place: '[Click] Install {0}', l_bolt: 'Hold click: tighten ({0})', l_pump: 'Hold click: pump {0} PSI', l_pumptool: 'Press 4 to take the pump', l_valve: 'Aim at the tire valve (small red cap)', l_wrongpick: '{0} (not yet)',
+                tune_title: 'Rear derailleur tuning', tune_title2: 'Chain tension', tension: 'Cable tension', noise: 'Chain noise (green = quiet)', gear: 'Current gear:',
+                tune_keys: '<kbd>Z</kbd><kbd>X</kbd> coarse (hold) · <kbd>Wheel</kbd> fine · <kbd>F</kbd> shift · <kbd>Q</kbd> leave. Keep noise at minimum for a moment to pass a gear; every gear must pass!',
+                pump_title: 'Tire pressure', pump_keys: 'Green = target. Aim at the valve and hold left click, release inside the zone; hold <kbd>R</kbd> to bleed air.',
+                done_title: '🎉 Bike delivered!', b_cust: 'Customer', b_q: 'Build quality', b_need: 'Required quality', b_base: 'Base reward', b_qf: 'Quality factor', b_tm: 'On-time bonus', b_late: 'Late penalty', b_pen: 'Below required quality: reduced by shortfall (max -40%)', b_time: 'Time', b_total: 'Earned', b_rep: 'Reputation +1', b_rep2: 'Reputation -1'
+            }
+        };
+
+        /* =====================================================================
+           二、基本工具、存檔、設備與訂單
+           (V3、P、clamp、mk、MAT、KS、LIFT、BIKES/CFG 都來自 bikes.js)
+           ===================================================================== */
+        const $ = i => document.getElementById(i);
+        const LS = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) { } }, del: k => { try { localStorage.removeItem(k) } catch (e) { } } };
+        let lang = LS.get('lang') || 'zh';
+        const t = (k, ...a) => { let s = (I18N[lang][k] !== undefined ? I18N[lang][k] : (I18N.zh[k] || k)); if (typeof s !== 'string') return s; a.forEach((v, i) => s = s.split('{' + i + '}').join(v)); return s; };
+        const fmt = s => { const n = s < 0; s = Math.abs(s); return (n ? '+' : '') + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+        const bikeName = k => BIKES[k].name[lang] || BIKES[k].name.zh;
+        const bikeDesc = k => BIKES[k].desc[lang] || BIKES[k].desc.zh;
+
+        const OFF = P(0, LIFT * KS, 0);// 架高位移(瞄準用)
+        const SWINGS = 5;          // 扭力板手每顆搖幾次
+        const WRONG_TOOL_PENALTY = false; // 用錯工具是否算失誤
+        /* 品質計算:基礎分(已由 65 改為 75)。星星門檻:≥90 三星、≥70 兩星 */
+        const BASE_QUALITY = 75;   // 成品品質基礎分
+        const MISS_PENALTY = 5;    // 每次失誤扣幾分
+        const STAR3 = 90, STAR2 = 70; // 星星門檻
+
+        const UPG = [
+            { k: 'bolt', icon: 'fa-bolt', cost: [300, 600, 1000, 1600] },
+            { k: 'move', icon: 'fa-shoe-prints', cost: [200, 450, 900] },
+            { k: 'qual', icon: 'fa-gem', cost: [350, 700, 1200, 1900] },
+            { k: 'pump', icon: 'fa-wind', cost: [250, 500, 900] },
+            { k: 'tune', icon: 'fa-sliders', cost: [300, 650, 1100] },
+            { k: 'prem', icon: 'fa-coins', cost: [500, 1000, 1800] }
+        ];
+        const SAVE_DEF = () => ({ money: 100, day: 1, rep: 0, done: 0, up: { bolt: 0, move: 0, qual: 0, pump: 0, tune: 0, prem: 0 }, orders: [] });
+        let SV = SAVE_DEF();
+        try { const s = JSON.parse(LS.get('bw_save2') || 'null'); if (s) { SV = Object.assign(SAVE_DEF(), s); SV.up = Object.assign(SAVE_DEF().up, s.up || {}); } } catch (e) { }
+        const save = () => LS.set('bw_save2', JSON.stringify(SV));
+        const lv = k => SV.up[k] || 0;
+        const E = {
+            boltMul: () => 1 - .15 * lv('bolt'), moveMul: () => 1 + .2 * lv('move'), qualBonus: () => 6 * lv('qual'), pumpMul: () => 1 + .5 * lv('pump'),
+            tuneHold: () => .6 * (1 - .2 * lv('tune')), tuneTol: () => .025 * (1 + .35 * lv('tune')), premMul: () => 1 + .12 * lv('prem')
+        };
+
+        const TOOLS = [{ k: 'hand', icon: 'fa-hand', n: 1 }, { k: 'wrench', icon: 'fa-wrench', n: 2 }, { k: 'allen', icon: 'fa-screwdriver', n: 3 }, { k: 'pump', icon: 'fa-wind', n: 4 }];
+        const COLORS = [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7, 0xec4899, 0xeab308, 0x1fb5e0];
+
+        /* 產生訂單:車種從 BIKES 登錄表自動抽 */
+        function genOrder() {
+            const keys = Object.keys(BIKES), bike = keys[Math.floor(Math.random() * keys.length)], c = BIKES[bike];
+            const minQ = [50, 60, 70, 80, 90][Math.floor(Math.random() * 5)];
+            const reward = Math.round(c.base * (1 + (minQ - 50) / 200) * (1 + SV.rep * .02) * (.9 + Math.random() * .2) / 10) * 10;
+            return {
+                id: Date.now() + Math.floor(Math.random() * 1e6), cust: Math.floor(Math.random() * 8), bike, minQ, reward,
+                limit: Math.round(c.par * (1.1 + Math.random() * .5) / 10) * 10, color: c.gradient ? null : COLORS[Math.floor(Math.random() * COLORS.length)]
+            };
+        }
+        function fillOrders() { SV.orders = SV.orders.filter(o => BIKES[o.bike]); while (SV.orders.length < 3) SV.orders.push(genOrder()); }
+        fillOrders();
+
+        const S = {
+            mode: 'menu', bikeKey: 'road', order: null, tab: 'orders', steps: [], cur: 0, phase: '', held: null, tool: 'hand', hints: true, sound: true, t: 0, miss: 0,
+            yaw: 0, pitch: -.15, pos: new V3(0, 1.65, 3.6), dir: new V3(), aim: { type: null }, mouseL: false, rdrag: false, tune: null, orbit: 0,
+            psi: { F: 8, R: 8 }, ok: { F: false, R: false }, pumping: null, lastPump: 'F', shelf: [], bolts: [], ghost: null, B: null, spin: true, tickT: 0, pumpPh: 0
+        };
+        S.nm = 20;
+        const keys = {};
+
+        /* =====================================================================
+           三、Three.js 場景:工坊房間
+           ===================================================================== */
+        const canvas = $('c');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f172a); scene.fog = new THREE.Fog(0x0f172a, 14, 30);
+        const camera = new THREE.PerspectiveCamera(70, 1, .05, 60); camera.rotation.order = 'YXZ'; scene.add(camera);
+        function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+        addEventListener('resize', resize); resize();
+
+        const ghostMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .4, depthWrite: false });
+
+        const TABLE_Y = .94, SLOTS = [];
+        (function buildRoom() {
+            scene.add(new THREE.HemisphereLight(0xbfdcff, 0x334155, .95));
+            const dl = new THREE.DirectionalLight(0xffffff, .7); dl.position.set(4, 8, 3); scene.add(dl);
+            [[-3, -3], [3, -3], [-3, 3], [3, 3]].forEach(([x, z]) => {
+                const l = new THREE.PointLight(0xffffff, .45, 16); l.position.set(x, 3, z); scene.add(l);
+                const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2, .05, .3), new THREE.MeshBasicMaterial({ color: 0xe0f2fe })); lamp.position.set(x, 3.17, z); scene.add(lamp);
+            });
+            const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+            x.fillStyle = '#334155'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#2b3a50'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64);
+            const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(7, 7);
+            const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: tx, roughness: .9 })); fl.rotation.x = -Math.PI / 2; scene.add(fl);
+            const mat = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40), new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 1 })); mat.rotation.x = -Math.PI / 2; mat.position.y = .01; scene.add(mat);
+            const ceil = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x0b1220 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 3.2; scene.add(ceil);
+            const wm = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: .95, side: THREE.DoubleSide });
+            [[0, -7, 0], [0, 7, Math.PI], [-7, 0, Math.PI / 2], [7, 0, -Math.PI / 2]].forEach(([px, pz, r]) => {
+                const w = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.2), wm); w.position.set(px, 1.6, pz); w.rotation.y = r; scene.add(w);
+                const st = new THREE.Mesh(new THREE.PlaneGeometry(14, .08), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })); st.position.set(px * .998, 1.5, pz * .998); st.rotation.y = r; scene.add(st);
+            });
+            const wood = mk(0x7c5a3a, .8, 0), leg = mk(0x334155, .6, .5);
+            [[0, -6.3, 0], [0, 6.3, Math.PI], [-6.3, 0, Math.PI / 2], [6.3, 0, -Math.PI / 2]].forEach(([cx, cz, rot]) => {
+                const g = new THREE.Group();
+                const top = new THREE.Mesh(new THREE.BoxGeometry(6, .08, .8), wood); top.position.y = .9; g.add(top);
+                [[-2.8, -.35], [2.8, -.35], [-2.8, .35], [2.8, .35]].forEach(([lx, lz]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(.06, .9, .06), leg); l.position.set(lx, .45, lz); g.add(l); });
+                g.position.set(cx, 0, cz); g.rotation.y = rot; scene.add(g);
+                for (let k = 0; k < 4; k++) { const w = new V3((k - 1.5) * 1.4, 0, 0).applyAxisAngle(new V3(0, 1, 0), rot); SLOTS.push({ x: cx + w.x, z: cz + w.z, rot }); }
+            });
+        })();
+
+        /* =====================================================================
+           四、手持工具(第一人稱)
+           ===================================================================== */
+        const toolMesh = {};
+        (function () {
+            const mkG = () => { const g = new THREE.Group(); g.position.set(.3, -.3, -.6); g.rotation.set(-.9, .2, 0); g.visible = false; camera.add(g); return g; };
+            const w = mkG(); w.position.set(.1, -.1, -.55); w.rotation.set(0, 0, -.3);
+            const tbody = new THREE.Mesh(new THREE.BoxGeometry(.38, .026, .02), MAT.silver); tbody.position.x = .2;
+            const tgrip = new THREE.Mesh(new THREE.CylinderGeometry(.017, .017, .16, 12), MAT.dark); tgrip.rotation.z = Math.PI / 2; tgrip.position.x = .32;
+            const thead = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .034, 6), MAT.silver); thead.rotation.x = Math.PI / 2;
+            w.add(tbody, tgrip, thead); toolMesh.wrench = w;
+            const a = mkG(); a.add(new THREE.Mesh(new THREE.BoxGeometry(.012, .26, .012), mk(0xf59e0b, .4, .6)));
+            const a2 = new THREE.Mesh(new THREE.BoxGeometry(.1, .012, .012), mk(0xf59e0b, .4, .6)); a2.position.y = -.13; a.add(a2); toolMesh.allen = a;
+            const p = mkG(); p.position.set(.3, -.42, -.7); p.rotation.set(0, 0, 0);
+            p.add(new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .34, 16), mk(0x2563eb, .5, .3)));
+            const gauge = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .01, 16), MAT.white); gauge.rotation.x = Math.PI / 2; gauge.position.set(0, .08, .03); p.add(gauge);
+            const rod = new THREE.Group(); rod.position.y = .17;
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .3, 8), MAT.silver); stem.position.y = .15; rod.add(stem);
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(.17, .024, .024), MAT.dark); bar.position.y = .31; rod.add(bar);
+            [-1, 1].forEach(s => { const gr = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .05, 10), MAT.rubber); gr.rotation.z = Math.PI / 2; gr.position.set(s * .075, .31, 0); rod.add(gr); });
+            p.add(rod); p.userData.rod = rod; toolMesh.pump = p;
+        })();
+        const hose = new THREE.Mesh(new THREE.CylinderGeometry(.002, .002, .002, 4), MAT.dark); hose.visible = false; hose.frustumCulled = false; scene.add(hose);
+        const hoseHead = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 10), MAT.silver); hoseHead.visible = false; scene.add(hoseHead);
+
+        /* =====================================================================
+           五、音效 / 提示
+           ===================================================================== */
+        let AC;
+        function beep(f = 600, d = .08, v = .05, type = 'square') {
+            if (!S.sound) return;
+            try {
+                AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain();
+                o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(AC.destination); o.start();
+                g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d); o.stop(AC.currentTime + d);
+            } catch (e) { }
+        }
+        let toastTO;
+        function toast(msg, cls = '') { const e = $('toast'); e.textContent = msg; e.className = 'show ' + cls; clearTimeout(toastTO); toastTO = setTimeout(() => e.className = '', 2200); }
+        function toggleSound() { S.sound = !S.sound; $('sndIcon').className = 'fa-solid ' + (S.sound ? 'fa-volume-high' : 'fa-volume-xmark'); }
+        function toggleHints() { S.hints = !S.hints; updateBeam(); }
+
+        /* =====================================================================
+           六、載入車子 / 零件擺放(buildBike 來自 bikes.js)
+           ===================================================================== */
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.4, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
+        beam.visible = false; scene.add(beam);
+
+        function install(id) { const w = S.B.parts[id]; if (w.parent) w.parent.remove(w); S.B.bikeG.add(w); w.position.copy(w.userData.anchor); w.rotation.set(0, 0, 0); w.scale.setScalar(1); }
+        function toShelf(id, slot) {
+            const w = S.B.parts[id], sz = w.userData.size, sc = clamp(.55 / Math.max(sz.x, sz.y, sz.z), .9, 3);
+            if (w.parent) w.parent.remove(w); scene.add(w);
+            w.scale.setScalar(sc); w.rotation.set(0, slot.rot, 0);
+            w.position.set(slot.x, TABLE_Y + .04 + sz.y * sc / 2, slot.z);
+            w.userData.shelf = { pos: w.position.clone(), sc, rot: slot.rot };
+            if (!S.shelf.includes(w)) S.shelf.push(w);
+        }
+        function clearGhost() { if (S.ghost) { S.ghost.parent && S.ghost.parent.remove(S.ghost); S.ghost = null; } }
+        function loadBike(key, assembled) {
+            if (S.B) scene.remove(S.B.bikeG);
+            S.shelf.forEach(w => scene.remove(w)); S.shelf = [];
+            if (S.held) { camera.remove(S.held); S.held = null; }
+            clearGhost(); S.bolts = []; S.tune = null;
+            S.B = buildBike(key, { color: S.order ? S.order.color : null });
+            scene.add(S.B.bikeG);
+            const ids = Object.keys(S.B.parts);
+            if (assembled) ids.forEach(install);
+            else {
+                const sl = SLOTS.slice(); for (let i = sl.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[sl[i], sl[j]] = [sl[j], sl[i]]; }
+                ids.forEach((id, i) => toShelf(id, sl[i]));
+            }
+        }
+
+        /* =====================================================================
+           七、遊戲流程(含訂單結算)
+           ===================================================================== */
+        const singleSpeed = () => BIKES[S.bikeKey].gears < 2;
+        const stepName = id => id === 'tune' ? t(singleSpeed() ? 'p_tune_bmx' : 'p_tune') : t('p_' + id);
+        const stepTip = id => id === 'pedalL' ? t('tip_pedalL') : ((id === 'brakeF' || id === 'brakeR') && BIKES[S.bikeKey].disc ? t('tip_disc') : '');
+
+        function needTool() {
+            if (S.mode !== 'play' && S.mode !== 'pause') return null;
+            if (S.phase === 'bolt') { const b = S.bolts.find(x => !x.done); return b ? b.tool : null; }
+            if (S.phase === 'place' && S.held) { const d = S.B.bdefs[S.held.userData.id]; return d && d.length ? d[0].tool : null; }
+            if (S.phase === 'pump') return 'pump';
+            return null;
+        }
+
+        function beginStep() {
+            const id = S.steps[S.cur]; S.bolts = []; S.tune = null;
+            S.phase = id === 'tune' ? 'tune' : id === 'pump' ? 'pump' : 'pick';
+            if (S.phase === 'pump') {
+                const c = BIKES[S.bikeKey]; S.psi = { F: 8, R: 8 }; S.ok = { F: false, R: false };
+                ['F', 'R'].forEach(w => { $('zone' + w).style.left = c.psi[0] / c.psiMax * 100 + '%'; $('zone' + w).style.width = (c.psi[1] - c.psi[0]) / c.psiMax * 100 + '%'; });
+                const sf = S.B.parts.wheelF.userData.spin, sr = S.B.parts.wheelR.userData.spin;
+                if (sf) sf.rotation.z = -Math.PI / 2; if (sr) sr.rotation.z = Math.PI / 2;
+            }
+            updateBeam(); refreshHUD();
+        }
+        function updateBeam() {
+            const id = S.steps[S.cur];
+            if (S.mode === 'play' && S.phase === 'pick' && S.hints && S.B && S.B.parts[id]) { const p = S.B.parts[id].position; beam.position.set(p.x, TABLE_Y + 1.2, p.z); beam.visible = true; }
+            else beam.visible = false;
+        }
+        function completeStep() {
+            const id = S.steps[S.cur]; toast(t('t_step_ok', stepName(id)), 'good'); beep(880, .15, .06, 'sine');
+            S.cur++;
+            if (S.cur >= S.steps.length) return finish();
+            beginStep();
+        }
+        function pickPart(w) {
+            S.held = w; S.shelf.splice(S.shelf.indexOf(w), 1); scene.remove(w); camera.add(w);
+            const sz = w.userData.size; w.scale.setScalar(clamp(.35 / Math.max(sz.x, sz.y, sz.z), .15, 1));
+            w.position.set(-.25, -.25, -.7); w.rotation.set(0, .5, 0);
+            const gh = w.clone(true); gh.traverse(o => { if (o.isMesh) o.material = ghostMat; if (o.isLine) o.visible = false; });
+            gh.position.copy(w.userData.anchor); gh.rotation.set(0, 0, 0); gh.scale.setScalar(1);
+            S.ghost = gh; S.B.bikeG.add(gh);
+            S.phase = 'place'; beep(500, .06); updateBeam(); refreshHUD();
+        }
+        function returnPart() {
+            const w = S.held; if (!w) return; camera.remove(w); S.held = null; clearGhost();
+            toShelf(w.userData.id, { x: w.userData.shelf.pos.x, z: w.userData.shelf.pos.z, rot: w.userData.shelf.rot });
+            w.position.copy(w.userData.shelf.pos);
+            S.phase = 'pick'; toast(t('t_dropped')); updateBeam(); refreshHUD();
+        }
+        function placePart() {
+            const w = S.held, id = w.userData.id; camera.remove(w); S.held = null; clearGhost(); install(id); beep(700, .08);
+            S.mouseL = false; // 裝上零件的那一下不會直接變成鎖螺絲
+            const defs = S.B.bdefs[id];
+            if (defs.length) {
+                S.bolts = defs.map(d => {
+                    const m = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+                    m.position.copy(d.p); S.B.bikeG.add(m); return { p: d.p, tool: d.tool, nm: d.nm, prog: 0, done: false, mesh: m };
+                });
+                S.phase = 'bolt'; toast(t('t_placed', t('tool_' + defs[0].tool))); refreshHUD();
+            } else completeStep();
+        }
+
+        /* 交車結算:品質 = BASE_QUALITY + 設備加成 − 失誤×MISS_PENALTY */
+        function finish() {
+            S.mode = 'end'; S.phase = 'end'; S.spin = true; beam.visible = false;
+            if (document.pointerLockElement) document.exitPointerLock();
+            const o = S.order, q = clamp(BASE_QUALITY + E.qualBonus() - S.miss * MISS_PENALTY, 0, 100), ok = q >= o.minQ, onTime = S.t <= o.limit;
+            const gap = Math.max(0, o.minQ - q), pen = ok ? 1 : Math.max(.6, 1 - gap * .02);
+            let qf = (.4 + q / 100 * .8) * pen;
+            const tm = onTime ? 1.15 : .85, pay = Math.round(o.reward * qf * tm);
+            SV.money += pay; SV.day++; SV.done++;
+            let repTxt = '';
+            if (ok && onTime) { SV.rep++; repTxt = t('b_rep'); } else if (gap > 10) { SV.rep = Math.max(0, SV.rep - 1); repTxt = t('b_rep2'); }
+            SV.orders = SV.orders.filter(x => x.id !== o.id); fillOrders(); save();
+            const stars = q >= STAR3 ? 3 : q >= STAR2 ? 2 : 1;
+            $('endStars').innerHTML = [1, 2, 3].map(i => `<i class="${i <= stars ? 'fa-solid' : 'fa-regular'} fa-star" style="color:var(--warn)"></i>`).join(' ');
+            $('bill').innerHTML =
+                `<div>${t('b_cust')}<b>${t('cust')[o.cust]}</b></div>` +
+                `<div>${t('b_q')}<b>${q}% (${t('b_need')} ${o.minQ}%)</b></div>` +
+                `<div>${t('b_time')}<b>${fmt(S.t)} / ${fmt(o.limit)}</b></div>` +
+                `<div>${t('b_base')}<b>$${o.reward}</b></div>` +
+                `<div>${t('b_qf')}<b>×${(.4 + q / 100 * .8).toFixed(2)}</b></div>` +
+                (ok ? '' : `<div style="color:var(--bad)">${t('b_pen')}<b>×${pen.toFixed(2)}</b></div>`) +
+                `<div>${t(onTime ? 'b_tm' : 'b_late')}<b>×${tm}</b></div>` +
+                (repTxt ? `<div>${repTxt}</div>` : '') +
+                `<div class="tot">${t('b_total')}<b>+$${pay}</b></div>`;
+            $('end').classList.remove('hidden'); $('hud').classList.add('hidden'); beep(1000, .4, .06, 'sine');
+        }
+
+        function startOrder(id) {
+            const o = SV.orders.find(x => x.id === id); if (!o) return;
+            S.order = o; S.bikeKey = o.bike; const c = BIKES[o.bike];
+            S.steps = c.steps.slice(); S.cur = 0; S.t = 0; S.miss = 0; S.tool = 'hand'; S.spin = false; S.mouseL = false; S.pumpPh = 0;
+            loadBike(o.bike, false);
+            S.yaw = 0; S.pitch = -.15; S.pos.set(0, 1.65, 3.6);
+            ['menu', 'end', 'pause'].forEach(i => $(i).classList.add('hidden')); $('hud').classList.remove('hidden');
+            S.mode = 'play'; beginStep(); renderToolbar(); lockPointer(); updateTorque();
+        }
+        function lockPointer() {
+            try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { }
+            setTimeout(() => { if (S.mode === 'play' && !document.pointerLockElement && !S.warned) { S.warned = true; toast(t('t_fallback')); } }, 700);
+        }
+        function pauseGame() { if (S.mode !== 'play') return; S.mode = 'pause'; S.mouseL = false; $('pause').classList.remove('hidden'); if (document.pointerLockElement) document.exitPointerLock(); }
+        function resumeGame() { $('pause').classList.add('hidden'); S.mode = 'play'; lockPointer(); }
+        function backToMenu() {
+            S.mode = 'menu'; S.mouseL = false; S.spin = true; S.order = null; beam.visible = false;
+            if (document.pointerLockElement) document.exitPointerLock();
+            ['end', 'pause'].forEach(i => $(i).classList.add('hidden')); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden');
+            hose.visible = hoseHead.visible = false;
+            loadBike('road', true); renderHub();
+        }
+        document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.mode === 'play') pauseGame(); });
+
+        /* =====================================================================
+           八、輸入
+           ===================================================================== */
+        addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && S.mode !== 'menu') e.preventDefault();
+            if (e.code === 'Escape' || e.code === 'KeyP') { if (S.mode === 'play') pauseGame(); else if (S.mode === 'pause') resumeGame(); return; }
+            if (S.mode !== 'play' || e.repeat) return;
+            if (e.code === 'KeyE') doPick();
+            if (e.code === 'KeyQ') { if (S.tune) { S.tune = null; refreshHUD(); } else if (S.held) returnPart(); }
+            if (e.code === 'KeyF') doTuneKey();
+            if (e.code === 'KeyH') toggleHints();
+            if (e.code === 'BracketLeft') { S.nm = clamp(S.nm - 1, 1, 60); updateTorque(); beep(700, .02, .02); }
+            if (e.code === 'BracketRight') { S.nm = clamp(S.nm + 1, 1, 60); updateTorque(); beep(700, .02, .02); }
+            const n = { Digit1: 'hand', Digit2: 'wrench', Digit3: 'allen', Digit4: 'pump' }[e.code]; if (n) setTool(n);
+        });
+        addEventListener('keyup', e => { keys[e.code] = false; });
+        addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+        canvas.addEventListener('mousedown', e => {
+            if (S.mode !== 'play') return;
+            if (e.button === 2) { S.rdrag = true; return; }
+            if (e.button !== 0) return;
+            if (!document.pointerLockElement) lockPointer();
+            S.mouseL = true;
+            if (S.phase === 'pick' && !S.held) doPick();
+            else if (S.phase === 'place' && S.held) { if (S.aim.type === 'place') placePart(); else { toast(t('t_aim'), 'bad'); } }
+        });
+        addEventListener('mouseup', e => { if (e.button === 2) S.rdrag = false; if (e.button === 0) { S.mouseL = false; releasePump(); } });
+        addEventListener('mousemove', e => {
+            if (S.mode !== 'play') return;
+            if (document.pointerLockElement === canvas || S.rdrag) { S.yaw -= e.movementX * .0022; S.pitch = clamp(S.pitch - e.movementY * .0022, -1.4, 1.4); }
+        });
+        addEventListener('wheel', e => {
+            if (S.mode === 'play' && S.tune) { e.preventDefault(); S.tune.t = clamp(S.tune.t + (e.deltaY > 0 ? 1 : -1) * .004, 0, 1); beep(900, .02, .02); }
+            else if (S.mode === 'play' && S.tool === 'wrench') { e.preventDefault(); S.nm = clamp(S.nm + (e.deltaY < 0 ? 1 : -1), 1, 60); updateTorque(); beep(700, .02, .02); }
+        }, { passive: false });
+
+        function updateTorque() { $('nmVal').textContent = S.nm; $('torquePanel').classList.toggle('hidden', S.tool !== 'wrench'); renderToolbar(); }
+        function setTool(k) { S.tool = k; updateTorque(); for (const n in toolMesh) toolMesh[n].visible = (n === k && S.mode === 'play'); }
+        function doPick() {
+            if (S.phase !== 'pick' || S.held) return;
+            if (S.aim.type !== 'pick') return;
+            if (S.aim.id === S.steps[S.cur]) pickPart(S.B.parts[S.aim.id]);
+            else { S.miss++; toast(t('t_wrong_part', stepName(S.steps[S.cur])), 'bad'); beep(200, .15, .05); }
+        }
+        function doTuneKey() {
+            if (S.phase !== 'tune') return;
+            const c = BIKES[S.bikeKey];
+            if (!S.tune) {
+                const N = c.gears, tg = []; for (let i = 0; i < N; i++)tg.push(N > 1 ? .1 + .8 * i / (N - 1) : (Math.random() < .5 ? .28 : .72));
+                S.tune = { g: 0, t: .5, tg, ok: new Array(N).fill(false), hold: 0, noise: 1, N };
+            } else { S.tune.g = (S.tune.g + 1) % S.tune.N; S.tune.hold = 0; }
+            beep(400, .05); refreshHUD();
+        }
+        function renderDots() {
+            const T = S.tune; if (!T) return;
+            $('gearDots').innerHTML = T.ok.map((o, i) => `<b class="${o ? 'ok' : ''} ${i === T.g ? 'cur' : ''}">${i + 1}</b>`).join('');
+            $('gearTxt').textContent = (T.g + 1) + ' / ' + T.N;
+        }
+        function releasePump() {
+            const w = S.pumping; if (!w) return; S.pumping = null;
+            const c = BIKES[S.bikeKey], v = S.psi[w];
+            if (v >= c.psi[0] && v <= c.psi[1]) { S.ok[w] = true; toast(t('t_wheel_ok'), 'good'); beep(900, .12, .05, 'sine'); if (S.ok.F && S.ok.R) completeStep(); }
+            else if (v > c.psi[1]) { S.miss++; toast(t('t_over'), 'bad'); }
+            else toast(t('t_low'));
+        }
+
+        /* =====================================================================
+           九、HUD 與店面(訂單板 / 設備商店)
+           ===================================================================== */
+        function renderToolbar() {
+            const need = needTool();
+            $('toolbar').innerHTML = TOOLS.map(o => `<button class="tool ${S.tool === o.k ? 'on' : ''} ${need === o.k ? 'need' : ''}" data-need="${t('need_tag')}" onclick="setTool('${o.k}')"><i class="fa-solid ${o.icon}"></i>${o.n}. ${t('tool_' + o.k)}${o.k === 'wrench' ? ' ' + S.nm + 'N·m' : ''}</button>`).join('');
+        }
+        function refreshHUD() {
+            if (S.mode === 'menu' || !S.order) return;
+            const n = S.steps.length, o = S.order;
+            $('orderInfo').textContent = t('order_info', t('cust')[o.cust], o.minQ, o.reward);
+            if (S.cur < n) {
+                const id = S.steps[S.cur];
+                $('bannerTitle').textContent = t('step', S.cur + 1, n) + ' · ' + stepName(id);
+                let h = '';
+                if (S.phase === 'pick') h = t('h_find', stepName(id), stepTip(id));
+                else if (S.phase === 'place') { const nt = needTool(); h = t('h_place', nt ? t('h_place_tool', t('tool_' + nt)) : ''); }
+                else if (S.phase === 'bolt') { const rem = S.bolts.find(b => !b.done); h = t('h_bolt', S.bolts.filter(b => b.done).length, S.bolts.length, rem ? t('tool_' + rem.tool) : ''); }
+                else if (S.phase === 'tune') h = t('h_tune');
+                else if (S.phase === 'pump') { const c = BIKES[S.bikeKey]; h = t('h_pump', c.psi[0], c.psi[1]); }
+                $('bannerHint').textContent = h;
+            }
+            $('taskList').innerHTML = S.steps.map((id, i) => `<li class="${i < S.cur ? 'done' : i === S.cur ? 'cur' : ''}">${stepName(id)}</li>`).join('');
+            $('tunePanel').classList.toggle('hidden', !S.tune);
+            $('pumpPanel').classList.toggle('hidden', S.phase !== 'pump');
+            $('tuneTitle').textContent = t(singleSpeed() ? 'tune_title2' : 'tune_title');
+            renderToolbar(); renderDots();
+        }
+        function setTab(k) { S.tab = k; renderHub(); }
+        function buy(k) {
+            const u = UPG.find(x => x.k === k), l = lv(k); if (l >= u.cost.length) return;
+            const cost = u.cost[l]; if (SV.money < cost) { beep(200, .15, .05); return; }
+            SV.money -= cost; SV.up[k] = l + 1; save(); beep(900, .15, .06, 'sine'); renderHub();
+        }
+        function resetSave() { if (confirm(t('reset_ask'))) { LS.del('bw_save2'); SV = SAVE_DEF(); fillOrders(); save(); renderHub(); } }
+        function renderHub() {
+            $('stats').innerHTML = `
+        <span class="chip money">💰 $${SV.money}</span>
+        <span class="chip">📅 ${t('st_day', SV.day)}</span>
+        <span class="chip">⭐ ${t('st_rep', SV.rep)}</span>
+        <span class="chip">✔ ${t('st_done', SV.done)}</span>`;
+
+            const showroomLabel = lang === 'zh' ? '3D 賞車' : '3D Showroom';
+            $('tabs').style.flexWrap = 'wrap';
+            $('tabs').style.justifyContent = 'center';
+            $('tabs').innerHTML = ['orders', 'shop'].map(k => `
+        <button type="button" class="tabbtn ${S.tab === k ? 'on' : ''}"
+                onclick="setTab('${k}')">${t('tab_' + k)}</button>
+    `).join('') + `
+        <a class="tabbtn" href="./showroom.html"
+           style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13.333px">
+            <i class="fa-solid fa-bicycle" aria-hidden="true"></i>
+            ${showroomLabel}
+        </a>`;
+
+            if (S.tab === 'orders') {
+                $('hubBody').innerHTML = SV.orders.map(o => {
+                    const c = BIKES[o.bike];
+                    return `
+                <div class="bcard">
+                    <i class="fa-solid ${c.icon} big"></i>
+                    <h3>${bikeName(o.bike)}</h3>
+                    <p>${t('o_cust', t('cust')[o.cust])}<br>${bikeDesc(o.bike)}</p>
+                    <div class="row"><span>${t('o_limit')}</span><b>${fmt(o.limit)}</b></div>
+                    <div class="row"><span>${t('o_minq')}</span><b>≥ ${o.minQ}%</b></div>
+                    ${o.color ? `<div class="row"><span>${t('o_color')}</span><span class="sw" style="background:#${o.color.toString(16).padStart(6, '0')}"></span></div>` : ''}
+                    <div class="row"><span>${t('o_reward')}</span><span class="money-t">$${o.reward}</span></div>
+                    <button class="btn" onclick="startOrder(${o.id})">${t('o_accept')} →</button>
+                </div>`;
+                }).join('') || `<p>${t('o_empty')}</p>`;
+            } else {
+                $('hubBody').innerHTML = UPG.map(u => {
+                    const l = lv(u.k), max = u.cost.length, cost = u.cost[l];
+                    return `
+                <div class="bcard">
+                    <i class="fa-solid ${u.icon} big"></i>
+                    <h3>${t('up_' + u.k)}</h3>
+                    <p>${t('up_' + u.k + '_d')}</p>
+                    <div class="pips">${u.cost.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div>
+                    <div class="row"><span>${t('lvl', l, max)}</span></div>
+                    <button class="btn" ${l >= max || SV.money < cost ? 'disabled' : ''}
+                            onclick="buy('${u.k}')">${l >= max ? t('maxed') : (SV.money < cost ? t('nomoney') + ' · $' + cost : t('buy', cost))}</button>
+                </div>`;
+                }).join('');
+            }
+        }
+        function applyI18N() {
+            document.querySelectorAll('[data-i18n]').forEach(e => e.innerHTML = t(e.dataset.i18n));
+            $('langBtn').textContent = lang === 'zh' ? 'EN' : '中文'; document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+        }
+        function toggleLang() { lang = lang === 'zh' ? 'en' : 'zh'; LS.set('lang', lang); applyI18N(); renderHub(); refreshHUD(); }
+
+        /* =====================================================================
+           十、每幀更新
+           ===================================================================== */
+        const rc = new THREE.Raycaster(); rc.far = 4;
+        function rayPt(p) { const v = p.clone().sub(S.pos), tt = v.dot(S.dir); if (tt < 0) return { d: 99, t: tt }; return { d: v.sub(S.dir.clone().multiplyScalar(tt)).length(), t: tt }; }
+
+        function updateAim() {
+            const a = { type: null }, c = BIKES[S.bikeKey]; let label = '', cls = 'ok';
+            const id = S.steps[S.cur];
+            if (S.phase === 'pick' && !S.held) {
+                rc.set(S.pos, S.dir); const hit = rc.intersectObjects(S.shelf, true)[0];
+                if (hit) {
+                    let o = hit.object; while (o && !(o.userData && o.userData.id)) o = o.parent;
+                    if (o) {
+                        a.type = 'pick'; a.id = o.userData.id;
+                        if (a.id === id) label = t('l_pick', t('p_' + a.id)); else { label = t('l_wrongpick', t('p_' + a.id)); cls = 'bad'; }
+                    }
+                }
+            } else if (S.phase === 'place' && S.held) {
+                const w = S.held.userData, r = rayPt(w.anchor.clone().multiplyScalar(KS).add(OFF));
+                if (r.d < w.rad * KS && r.t < 6) { a.type = 'place'; label = t('l_place', t('p_' + id)); }
+            } else if (S.phase === 'bolt') {
+                let best = null, bd = .06 * KS;
+                S.bolts.forEach(b => { if (b.done) return; const r = rayPt(b.p.clone().multiplyScalar(KS).add(OFF)); if (r.t < 5 && r.d < bd) { bd = r.d; best = b; } });
+                if (best) {
+                    a.type = 'bolt'; a.b = best;
+                    if (S.tool === best.tool) label = t('l_bolt', t('tool_' + best.tool)) + (best.nm ? ' · ' + t('l_spec', best.nm, S.nm) : ''); else { label = t('t_wrong_tool', t('tool_' + best.tool)); cls = 'bad'; }
+                }
+            } else if (S.phase === 'pump') {
+                S.B.bikeG.updateMatrixWorld(true);
+                let bw = null, bd = .14, near = null;
+                [['F', 'wheelF', 'FA'], ['R', 'wheelR', 'RA']].forEach(([w, pid, ax]) => {
+                    const vp = new V3(); S.B.parts[pid].userData.vt.getWorldPosition(vp);
+                    const r = rayPt(vp); if (r.t < 5 && r.d < bd) { bd = r.d; bw = w; a.vp = vp; }
+                    const wc = S.B.g[ax].clone().multiplyScalar(KS).add(OFF), r2 = rayPt(wc);
+                    if (r2.t < 5 && r2.d < c.R * .9 * KS) near = w;
+                });
+                if (bw) {
+                    a.type = 'pump'; a.w = bw; S.lastPump = bw;
+                    if (S.tool === 'pump') label = t('l_pump', Math.round(S.psi[bw])); else { label = t('l_pumptool'); cls = 'bad'; }
+                }
+                else if (near) { S.lastPump = near; label = t('l_valve'); cls = 'bad'; }
+            }
+            S.aim = a;
+            $('cross').classList.toggle('act', !!a.type && cls === 'ok');
+            const tl = $('targetLabel'); tl.textContent = label; tl.className = cls;
+        }
+        function updateHose() {
+            const on = S.phase === 'pump' && S.tool === 'pump';
+            hose.visible = hoseHead.visible = on;
+            if (!on) return;
+            const st = camera.localToWorld(new V3(.3, -.55, -.65));
+            const hooked = S.aim.type === 'pump' && S.aim.vp;
+            const en = hooked ? S.aim.vp.clone() : camera.localToWorld(new V3(.1, -.62, -.95));
+            const mid = st.clone().lerp(en, .5); mid.y -= hooked ? .18 : .05;
+            hose.geometry.dispose();
+            hose.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([st, mid, en]), 14, .007, 6, false);
+            hoseHead.position.copy(en);
+            hoseHead.scale.setScalar(S.mouseL && hooked ? 1 + .25 * Math.sin(S.t * 40) : 1);
+        }
+
+        function update(dt) {
+            if (keys.ArrowLeft) S.yaw += 1.8 * dt; if (keys.ArrowRight) S.yaw -= 1.8 * dt;
+            if (keys.ArrowUp) S.pitch = clamp(S.pitch + 1.4 * dt, -1.4, 1.4); if (keys.ArrowDown) S.pitch = clamp(S.pitch - 1.4 * dt, -1.4, 1.4);
+            const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.4 : 2.6) * dt * E.moveMul();
+            const fw = new V3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw)), rt = new V3(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
+            if (keys.KeyW) S.pos.addScaledVector(fw, sp); if (keys.KeyS) S.pos.addScaledVector(fw, -sp);
+            if (keys.KeyD) S.pos.addScaledVector(rt, sp); if (keys.KeyA) S.pos.addScaledVector(rt, -sp);
+            S.pos.x = clamp(S.pos.x, -5.4, 5.4); S.pos.z = clamp(S.pos.z, -5.4, 5.4); S.pos.y = 1.65;
+            if (S.pos.x > -1.1 && S.pos.x < 1.4 && Math.abs(S.pos.z) < .65) { S.pos.z = (S.pos.z < 0 ? -1 : 1) * .65; }
+            camera.position.copy(S.pos); camera.rotation.set(S.pitch, S.yaw, 0); camera.updateMatrixWorld(true);
+            camera.getWorldDirection(S.dir);
+            S.t += dt; const rem = S.order.limit - S.t; $('timer').textContent = fmt(rem); $('timer').classList.toggle('late', rem < 0);
+
+            updateAim(); updateHose();
+
+            const ring = $('ring'); let ringOn = false;
+            if (S.phase === 'bolt' && S.mouseL && S.aim.type === 'bolt' && S.tool === S.aim.b.tool) {
+                const b = S.aim.b; b.prog += dt / (BIKES[S.bikeKey].bolt * E.boltMul());
+                ringOn = true; ring.style.setProperty('--p', Math.min(100, b.prog * 100) + '%');
+                const tm = toolMesh[S.tool];
+                if (S.tool === 'wrench') {
+                    b.sw = Math.min(b.prog, 1) * SWINGS; const ph = b.sw % 1;
+                    tm.rotation.z = -.3 - (ph < .75 ? ph / .75 : (1 - ph) / .25) * .55;
+                    if (Math.floor(b.sw) !== b.lastSw) { b.lastSw = Math.floor(b.sw); if (b.lastSw > 0) beep(520, .03, .04); }
+                } else if (tm) {
+                    tm.rotation.y -= dt * 10;
+                    S.tickT -= dt; if (S.tickT <= 0) { beep(300 + b.prog * 300, .04, .04); S.tickT = .14; }
+                }
+                if (b.prog >= 1) {
+                    const d = b.nm ? S.nm - b.nm : 0;
+                    if (Math.abs(d) > 1) {
+                        b.prog = 0; b.sw = 0; b.lastSw = 0; S.mouseL = false; ringOn = false;
+                        if (d < 0) { toast(t('t_under', S.nm, b.nm), 'bad'); beep(250, .15, .05); }
+                        else { S.miss++; toast(t('t_over_t', S.nm, b.nm), 'bad'); beep(150, .3, .06); }
+                    } else {
+                        b.done = true; b.mesh.material.color.set(0x22c55e); b.mesh.scale.setScalar(.5);
+                        beep(1100, .05, .06, 'square'); setTimeout(() => beep(900, .1, .05, 'sine'), 60);
+                        toast(t(b.nm ? 't_click' : 't_bolt_ok'), 'good');
+                        if (S.bolts.every(x => x.done)) { S.bolts.forEach(x => S.B.bikeG.remove(x.mesh)); S.bolts = []; completeStep(); } else refreshHUD();
+                    }
+                }
+            } else if (S.phase === 'bolt' && S.mouseL && S.aim.type === 'bolt' && S.tool !== S.aim.b.tool) {
+                S.tickT -= dt; if (S.tickT <= 0) { S.tickT = .8; if (WRONG_TOOL_PENALTY) S.miss++; beep(180, .15, .05); toast(t('t_wrong_tool', t('tool_' + S.aim.b.tool)), 'bad'); }
+            }
+            ring.classList.toggle('hidden', !ringOn);
+            if (!ringOn && toolMesh.wrench) toolMesh.wrench.rotation.z = -.3;
+            S.bolts.forEach(b => { if (!b.done) b.mesh.scale.setScalar(1 + .35 * Math.sin(S.t * 6)); });
+
+            if (S.tune) {
+                const T = S.tune;
+                if (keys.KeyZ) T.t -= .35 * dt; if (keys.KeyX) T.t += .35 * dt; T.t = clamp(T.t, 0, 1);
+                const err = Math.abs(T.t - T.tg[T.g]); T.noise = Math.min(1, err / .25);
+                if (!T.ok[T.g]) {
+                    if (err < E.tuneTol()) T.hold += dt; else T.hold = 0;
+                    if (T.hold >= E.tuneHold()) {
+                        T.ok[T.g] = true; T.hold = 0; beep(900, .12, .05, 'sine'); renderDots();
+                        if (T.ok.every(Boolean)) { S.tune = null; refreshHUD(); completeStep(); } else toast(t('t_gear_ok'), 'good');
+                    }
+                }
+                if (S.tune) {
+                    $('tBar').style.width = T.t * 100 + '%'; $('nBar').style.width = Math.max(4, T.noise * 100) + '%';
+                    const wr = S.B.parts.wheelR; if (wr && wr.userData.spin) wr.userData.spin.rotation.z -= dt * (3 + T.noise * 6);
+                }
+            }
+
+            const pm = E.pumpMul();
+            const pumpActive = S.phase === 'pump' && S.mouseL && S.tool === 'pump' && S.aim.type === 'pump';
+            if (S.phase === 'pump') {
+                const c = BIKES[S.bikeKey], rate = c.psiMax / 6 * pm;
+                if (pumpActive) {
+                    const w = S.aim.w; if (S.pumping !== w) { releasePump(); S.pumping = w; S.ok[w] = false; }
+                    S.psi[w] = Math.min(c.psiMax, S.psi[w] + rate * dt);
+                    const prev = Math.floor(S.pumpPh / (Math.PI * 2)); S.pumpPh += dt * 9 * Math.min(pm, 2);
+                    if (Math.floor(S.pumpPh / (Math.PI * 2)) !== prev) beep(220, .07, .05);
+                }
+                if (keys.KeyR) { const w = S.aim.w || S.lastPump; S.psi[w] = Math.max(0, S.psi[w] - rate * 1.5 * dt); }
+                ['F', 'R'].forEach(w => { $('bar' + w).style.width = S.psi[w] / c.psiMax * 100 + '%'; $('psi' + w).textContent = Math.round(S.psi[w]) + ' PSI'; });
+            }
+            {
+                const pr = toolMesh.pump.userData.rod;
+                if (pumpActive) pr.position.y = -.13 + .3 * (.5 + .5 * Math.cos(S.pumpPh));
+                else pr.position.y += (.17 - pr.position.y) * Math.min(1, dt * 10);
+            }
+
+            if (S.held) S.held.rotation.y = .5 + Math.sin(S.t * 2) * .1;
+            if (beam.visible) beam.material.opacity = .25 + .15 * Math.sin(S.t * 4);
+        }
+
+        function orbit(dt) {
+            S.orbit += dt * .35; const o = S.orbit;
+            camera.position.set(.2 + Math.sin(o) * 5, 1.9, Math.cos(o) * 5); camera.lookAt(.2, 1.05, 0);
+        }
+
+        const clock = new THREE.Clock();
+        function loop() {
+            requestAnimationFrame(loop);
+            const dt = Math.min(clock.getDelta(), .05);
+            if (S.mode === 'play') update(dt);
+            else {
+                hose.visible = hoseHead.visible = false;
+                if (S.mode === 'menu' || S.mode === 'end') { orbit(dt); for (const n in toolMesh) toolMesh[n].visible = false; }
+            }
+            if (S.spin && S.B) ['wheelF', 'wheelR'].forEach(id => { const w = S.B.parts[id]; if (w && w.userData.spin && w.parent === S.B.bikeG) w.userData.spin.rotation.z -= dt * 6; });
+            if (S.mode === 'play') { for (const n in toolMesh) toolMesh[n].visible = (n === S.tool); }
+            renderer.render(scene, camera);
+        }
+
+        /* =====================================================================
+           十一、啟動
+           ===================================================================== */
+        save(); applyI18N(); loadBike('road', true); renderHub(); renderToolbar(); loop();
+    </script>
+</body>
+
+</html>

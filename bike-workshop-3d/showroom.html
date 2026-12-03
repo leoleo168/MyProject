@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>賞車模式 | 單車工坊 3D</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0f172a;
+            --panel: #172438;
+            --line: #334155;
+            --text: #f1f5f9;
+            --sub: #a7b6ca;
+            --cyan: #38bdf8
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 16px/1.55 system-ui, sans-serif
+        }
+
+        header,
+        main {
+            width: min(1180px, 100%);
+            margin: auto;
+            padding: 16px
+        }
+
+        header,
+        .actions,
+        .heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        header {
+            justify-content: space-between
+        }
+
+        h1,
+        h2,
+        p {
+            margin: 0
+        }
+
+        h1 {
+            font-size: clamp(1.35rem, 4vw, 2rem);
+            color: var(--cyan)
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 280px;
+            gap: 16px;
+            padding-top: 0
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            overflow: hidden
+        }
+
+        .stage {
+            position: relative;
+            height: clamp(300px, 62vh, 680px);
+            background: #0b1323
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: grab
+        }
+
+        canvas:active {
+            cursor: grabbing
+        }
+
+        .actions,
+        .bike-info,
+        aside {
+            padding: 14px
+        }
+
+        .bike-info {
+            border-top: 1px solid var(--line)
+        }
+
+        .muted {
+            color: var(--sub);
+            font-size: .88rem;
+            margin-top: 6px
+        }
+
+        button,
+        a {
+            font: inherit;
+            color: var(--text);
+            background: #0f172a;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 7px 12px;
+            text-decoration: none;
+            cursor: pointer
+        }
+
+        button:hover,
+        a:hover,
+        button[aria-pressed="true"] {
+            border-color: var(--cyan);
+            color: var(--cyan)
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--cyan);
+            outline-offset: 3px
+        }
+
+        #list {
+            display: grid;
+            gap: 8px;
+            margin-top: 12px
+        }
+
+        #list button {
+            text-align: left
+        }
+
+        #error {
+            padding: 16px;
+            color: #fecaca
+        }
+
+        @media(max-width:760px) {
+            main {
+                grid-template-columns: 1fr
+            }
+
+            .stage {
+                height: clamp(260px, 52vh, 520px)
+            }
+
+            #list {
+                grid-template-columns: repeat(auto-fit, minmax(135px, 1fr))
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1 id="title">賞車模式</h1>
+        <div class="heading">
+            <a id="back" href="./index.html">← 回工坊</a>
+            <button id="language" type="button">EN</button>
+        </div>
+    </header>
+    <main>
+        <section class="panel">
+            <div class="stage" id="stage">
+                <canvas id="view" tabindex="0" aria-describedby="guide"></canvas>
+                <p id="error" role="alert" hidden></p>
+            </div>
+            <div class="actions">
+                <button id="auto" type="button"></button>
+                <button id="side" type="button"></button>
+                <button id="front" type="button"></button>
+                <button id="reset" type="button"></button>
+            </div>
+            <div class="bike-info">
+                <h2 id="name"></h2>
+                <p id="desc" class="muted"></p>
+                <p id="guide" class="muted"></p>
+            </div>
+        </section>
+        <aside class="panel">
+            <h2 id="catalog">車款</h2>
+            <div id="list"></div>
+        </aside>
+    </main>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="./bikes.js"></script>
+    <script>
+        (() => {
+            const el = id => document.getElementById(id);
+            const copy = {
+                zh: {
+                    title: '賞車模式', back: '← 回工坊', catalog: '選擇車款',
+                    auto: '自動環繞', side: '側面', front: '正面', reset: '重設視角',
+                    guide: '拖曳或方向鍵旋轉；滾輪、雙指或 +／− 縮放。',
+                    error: '無法啟動 3D 賞車。請確認 bikes.js 和本頁在同一個資料夾、CDN 可連線，且瀏覽器支援 WebGL。'
+                },
+                en: {
+                    title: 'Bike Showroom', back: '← Back to workshop', catalog: 'Choose a bike',
+                    auto: 'Auto rotate', side: 'Side', front: 'Front', reset: 'Reset view',
+                    guide: 'Drag or use arrow keys to orbit. Scroll, pinch, or press +/− to zoom.',
+                    error: 'Could not start the 3D showroom. Check that bikes.js is beside this page, the CDN is reachable, and WebGL is available.'
+                }
+            };
+            let lang = 'zh';
+            try { if (localStorage.getItem('lang') === 'en') lang = 'en'; } catch (_) { }
+            const canvas = el('view');
+            let failed = false, selected = null;
+            let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const local = entry => entry[lang] || entry.zh;
+            const models = () => typeof BIKES === 'undefined' ? {} : BIKES;
+
+            function updateText() {
+                const text = copy[lang];
+                document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+                document.title = text.title + (lang === 'zh' ? ' | 單車工坊 3D' : ' | Bike Workshop 3D');
+                for (const id of ['title', 'back', 'catalog', 'auto', 'side', 'front', 'reset', 'guide', 'error']) el(id).textContent = text[id];
+                canvas.setAttribute('aria-label', text.title);
+                el('language').textContent = lang === 'zh' ? 'EN' : '中文';
+                el('auto').setAttribute('aria-pressed', String(auto));
+                ['auto', 'side', 'front', 'reset'].forEach(id => { el(id).disabled = failed; });
+                if (selected) {
+                    el('name').textContent = local(models()[selected].name);
+                    el('desc').textContent = local(models()[selected].desc);
+                }
+                for (const button of el('list').children) {
+                    button.textContent = local(models()[button.dataset.key].name);
+                    button.setAttribute('aria-pressed', String(button.dataset.key === selected));
+                    button.disabled = failed;
+                }
+            }
+            el('language').onclick = () => {
+                lang = lang === 'zh' ? 'en' : 'zh';
+                try { localStorage.setItem('lang', lang); } catch (_) { }
+                updateText();
+            };
+            updateText();
+
+            try {
+                const entries = Object.entries(models());
+                if (!entries.length || typeof buildBike !== 'function') throw new Error('Missing bike library');
+                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.outputEncoding = THREE.sRGBEncoding;
+
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x101a2c);
+                const camera = new THREE.PerspectiveCamera(42, 1, .05, 80);
+                const target = new THREE.Vector3();
+                scene.add(new THREE.HemisphereLight(0xe4f7ff, 0x475569, 1));
+                const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+                keyLight.position.set(3, 6, 4);
+                const rimLight = new THREE.DirectionalLight(0x75ddff, .65);
+                rimLight.position.set(-4, 3, -5);
+                scene.add(keyLight, rimLight);
+
+                const floor = new THREE.Mesh(
+                    new THREE.CircleGeometry(5, 64),
+                    new THREE.MeshStandardMaterial({ color: 0x17283e, roughness: 1 })
+                );
+                floor.rotation.x = -Math.PI / 2;
+                floor.position.y = -.02;
+                scene.add(floor);
+
+                let bike = null, yaw = .28, pitch = .18, zoom = 1, fit = 4, radius = 1;
+                const sharedMaterials = new Set(Object.values(MAT));
+                if (typeof GRADMAT !== 'undefined') sharedMaterials.add(GRADMAT);
+                const clampValue = (v, min, max) => Math.min(max, Math.max(min, v));
+
+                function clearBike() {
+                    if (!bike) return;
+                    scene.remove(bike.bikeG);
+                    const geometries = new Set(), materials = new Set();
+                    bike.bikeG.traverse(o => {
+                        if (o.geometry) geometries.add(o.geometry);
+                        if (o.material) {
+                            for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+                                if (!sharedMaterials.has(m)) materials.add(m);
+                            }
+                        }
+                    });
+                    geometries.forEach(g => g.dispose());
+                    materials.forEach(m => m.dispose());
+                }
+                function recalcFit() {
+                    const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
+                    const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
+                    fit = 1.08 * radius / Math.sin(Math.min(vertical, horizontal));
+                }
+                function resize() {
+                    const { clientWidth: w, clientHeight: h } = el('stage');
+                    if (!w || !h) return;
+                    camera.aspect = w / h;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(w, h, false);
+                    recalcFit();
+                }
+                function show(key) {
+                    const next = buildBike(key);
+                    for (const part of Object.values(next.parts)) {
+                        part.position.copy(part.userData.anchor);
+                        next.bikeG.add(part);
+                    }
+                    const sphere = new THREE.Box3().setFromObject(next.bikeG).getBoundingSphere(new THREE.Sphere());
+                    clearBike();
+                    bike = next;
+                    selected = key;
+                    scene.add(bike.bikeG);
+                    target.copy(sphere.center);
+                    radius = Math.max(.25, sphere.radius);
+                    zoom = 1;
+                    recalcFit();
+                    updateText();
+                }
+
+                for (const [key] of entries) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.dataset.key = key;
+                    button.onclick = () => show(key);
+                    el('list').appendChild(button);
+                }
+                function setAuto(value) {
+                    if (value === auto) return;
+                    auto = value;
+                    el('auto').setAttribute('aria-pressed', String(auto));
+                }
+                el('auto').onclick = () => setAuto(!auto);
+                el('side').onclick = () => { setAuto(false); yaw = 0; pitch = .08; };
+                el('front').onclick = () => { setAuto(false); yaw = Math.PI / 2; pitch = .08; };
+                el('reset').onclick = () => { setAuto(false); yaw = .28; pitch = .18; zoom = 1; };
+
+                const pointers = new Map();
+                function pinchDistance() {
+                    const [a, b] = pointers.values();
+                    return Math.hypot(a.x - b.x, a.y - b.y);
+                }
+                function changeZoom(factor) { zoom = clampValue(zoom * factor, .55, 2.5); }
+                canvas.addEventListener('pointerdown', e => {
+                    if ((e.pointerType === 'mouse' && e.button !== 0) || pointers.size >= 2) return;
+                    canvas.setPointerCapture(e.pointerId);
+                    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    setAuto(false);
+                });
+                canvas.addEventListener('pointermove', e => {
+                    const previous = pointers.get(e.pointerId);
+                    if (!previous) return;
+                    const oldDistance = pointers.size === 2 ? pinchDistance() : 0;
+                    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    if (pointers.size === 2) {
+                        const distance = pinchDistance();
+                        if (oldDistance > 1 && distance > 1) changeZoom(oldDistance / distance);
+                    } else {
+                        yaw -= (e.clientX - previous.x) * .008;
+                        pitch = clampValue(pitch + (e.clientY - previous.y) * .008, .02, 1.2);
+                    }
+                });
+                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+                    canvas.addEventListener(type, e => pointers.delete(e.pointerId));
+                }
+                canvas.addEventListener('wheel', e => {
+                    e.preventDefault();
+                    setAuto(false);
+                    changeZoom(e.deltaY > 0 ? 1.1 : .91);
+                }, { passive: false });
+                canvas.addEventListener('keydown', e => {
+                    switch (e.key) {
+                        case 'ArrowLeft': yaw -= .12; break;
+                        case 'ArrowRight': yaw += .12; break;
+                        case 'ArrowUp': pitch = clampValue(pitch + .08, .02, 1.2); break;
+                        case 'ArrowDown': pitch = clampValue(pitch - .08, .02, 1.2); break;
+                        case '+': case '=': changeZoom(.9); break;
+                        case '-': changeZoom(1.1); break;
+                        default: return;
+                    }
+                    e.preventDefault();
+                    setAuto(false);
+                });
+
+                show(models().road ? 'road' : entries[0][0]);
+                resize();
+                if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(el('stage'));
+                else window.addEventListener('resize', resize);
+
+                let last = performance.now();
+                function frame(now) {
+                    const dt = Math.min((now - last) / 1000, .05);
+                    last = now;
+                    if (auto) yaw += dt * .35;
+                    const d = fit * zoom, h = d * Math.cos(pitch);
+                    camera.position.set(target.x + Math.sin(yaw) * h, target.y + Math.sin(pitch) * d, target.z + Math.cos(yaw) * h);
+                    camera.lookAt(target);
+                    renderer.render(scene, camera);
+                    requestAnimationFrame(frame);
+                }
+                requestAnimationFrame(frame);
+            } catch (err) {
+                console.error(err);
+                failed = true;
+                canvas.hidden = true;
+                canvas.style.display = 'none';
+                el('error').hidden = false;
+                updateText();
+            }
+        })();
+    </script>
+</body>
+
+</html>
