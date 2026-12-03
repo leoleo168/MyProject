@@ -989,7 +989,28 @@ registerBike('tandem', {
 
         const E1 = P(bc.x, bc.y, -.2);
 
-        /* 前煞車：夾器與安裝點一起轉向叉冠 */
+        /* =============================================================
+           煞車線路徑(座標都是車架座標,未乘 KS)
+           想微調線的位置,只改下面各點的數字:
+           - 第三個數字是側向 z,負值表示靠左側外面,避免穿進車管
+           - 第二個數字是高度 y
+           ============================================================= */
+
+        /* 後煞車線:後夾器 → 下到後中軸附近 → 貼著斜管上緣往前爬 → 繞到頭管後方 → 機長把手
+           所有點的 z=-.045 是離管子側面的距離,線不會穿進車管 */
+        const rearRoute = () => [
+            P(-.40, .36, -.045),   // 夾器出來,沿後座管外側往下
+            P(-.25, .32, -.045),   // 到斜管起點附近
+            P(-.10, .40, -.045),   // 貼斜管上緣(以下四點都在斜管上方 .028)
+            P(.10, .50, -.045),
+            P(.30, .60, -.045),
+            P(.50, .71, -.045),
+            P(.65, .78, -.055),   // 到頭管下方
+            P(.68, .90, -.07)     // 沿龍頭後方往上,接機長把手
+        ];
+
+
+        /* 前煞車:夾器與安裝點一起轉向叉冠 */
         {
             const ax = g.FA;
             const angle = Math.atan2(Cr.y - ax.y, Cr.x - ax.x) - .7;
@@ -1000,8 +1021,21 @@ registerBike('tandem', {
                 return P(ax.x + x * c - y * s, ax.y + x * s + y * c, p.z);
             };
 
-            // 先反轉線端座標，讓夾器旋轉後，煞車線仍接到把手。
-            const front = rimBrake(ax, cf.R, cf.tr, rotateAtAxle(E1, -angle));
+            /* 前煞車線:夾器 → 貼著頭管前緣往上 → 到機長把手。
+               夾器整組會被旋轉,所以路徑點先反向旋轉,轉回來後剛好是下面寫的位置 */
+            const frontWorld = [
+                P(.835, .60, -.03),   // 叉冠前方
+                P(.835, .72, -.05),   // 頭管前緣外側
+                P(.80, .86, -.09),    // 龍頭前方
+                P(.74, .97, -.14)     // 接近把手
+            ];
+            const frontRoute = () => frontWorld.map(p => rotateAtAxle(p, -angle));
+
+            const front = rimBrake(
+                ax, cf.R, cf.tr,
+                rotateAtAxle(E1, -angle),
+                frontRoute
+            );
             reg('brakeF', () => {
                 const pivot = new Grp();
                 const offset = new Grp();
@@ -1017,11 +1051,12 @@ registerBike('tandem', {
             })));
         }
 
-        /* 後煞車沿用原本相對於後輪的位置 */
+        /* 後煞車:使用上面的 rearRoute */
         {
-            const rear = rimBrake(g.RA, cf.R, cf.tr, E1);
+            const rear = rimBrake(g.RA, cf.R, cf.tr, E1, rearRoute);
             reg('brakeR', rear.b, rear.bolts);
         }
+
     }
 });
 /* =====================================================================
