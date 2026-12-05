@@ -1,0 +1,20 @@
+{
+    "id": "./",
+    "name": "3D 上色工坊",
+    "short_name": "3D 上色工坊",
+    "description": "為九款 3D 小模型上色，並下載目前視角的 JPG。",
+    "lang": "zh-Hant",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#101c30",
+    "theme_color": "#0f172a",
+    "icons": [
+        {
+            "src": "./icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}

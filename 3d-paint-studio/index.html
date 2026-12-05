@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <title>3D 上色工坊</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --line: #364964;
+            --accent: #38bdf8;
+            --muted: #bac9dd
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none
+        }
+
+        body {
+            background: radial-gradient(ellipse at top, #173854, #0f172a 65%);
+            color: #f1f5f9;
+            font: 14px system-ui, sans-serif
+        }
+
+        .app {
+            height: 100vh;
+            height: 100dvh;
+            max-width: 1440px;
+            margin: auto;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr);
+            gap: 8px;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))
+        }
+
+        header,
+        .brand,
+        .row,
+        .palette-head,
+        .custom {
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        header,
+        .palette-head {
+            justify-content: space-between
+        }
+
+        .brand {
+            margin: 0;
+            font-size: 1rem;
+            gap: 9px
+        }
+
+        .badge {
+            width: 38px;
+            height: 38px;
+            flex: none
+        }
+
+        main {
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(235px, 290px);
+            gap: 8px
+        }
+
+        .card {
+            min-width: 0;
+            min-height: 0;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: #162238
+        }
+
+        .viewport {
+            position: relative;
+            overflow: hidden
+        }
+
+        #stage {
+            position: absolute;
+            inset: 0;
+            background: #101c30;
+            overflow: hidden
+        }
+
+        canvas {
+            display: block;
+            touch-action: none;
+            user-select: none
+        }
+
+        #stage.preview canvas {
+            cursor: none
+        }
+
+        #ring {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+            border: 1px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 1px #000c;
+            transform: translate(-50%, -50%)
+        }
+
+        #status {
+            position: absolute;
+            z-index: 2;
+            left: 10px;
+            bottom: 10px;
+            max-width: calc(100% - 20px);
+            margin: 0;
+            padding: 5px 9px;
+            border-radius: 8px;
+            background: #0b1429e8;
+            pointer-events: none;
+            font-size: .8rem
+        }
+
+        #status:empty {
+            display: none
+        }
+
+        aside {
+            display: grid;
+            align-content: start;
+            gap: 9px;
+            padding: 10px;
+            overflow: auto;
+            overscroll-behavior: contain
+        }
+
+        .setup {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: end;
+            gap: 6px
+        }
+
+        .actions {
+            flex-wrap: wrap
+        }
+
+        .label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--muted);
+            font-size: .86rem
+        }
+
+        .palette-head {
+            margin-bottom: 6px
+        }
+
+        .palette-head .label {
+            margin: 0
+        }
+
+        button,
+        select {
+            height: 36px;
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #202e47;
+            color: inherit;
+            font: inherit;
+            padding: 5px 8px;
+            cursor: pointer
+        }
+
+        select {
+            width: 100%;
+            text-overflow: ellipsis
+        }
+
+        button:hover:not(:disabled),
+        button[aria-pressed=true] {
+            border-color: var(--accent);
+            background: #103950
+        }
+
+        :disabled {
+            opacity: .45;
+            cursor: default
+        }
+
+        :focus-visible,
+        .custom:has(input:focus-visible) {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px
+        }
+
+        .custom {
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 3px 5px 3px 9px;
+            background: #202e47;
+            cursor: pointer;
+            font-size: .83rem
+        }
+
+        .custom:hover {
+            border-color: var(--accent)
+        }
+
+        input[type=color] {
+            width: 25px;
+            height: 25px;
+            padding: 2px;
+            border: 1px solid #ffffff55;
+            border-radius: 50%;
+            background: #101c30;
+            cursor: pointer
+        }
+
+        input[type=color]::-webkit-color-swatch-wrapper {
+            padding: 0
+        }
+
+        input[type=color]::-webkit-color-swatch {
+            border: 0;
+            border-radius: 50%
+        }
+
+        input[type=color]::-moz-color-swatch {
+            border: 0;
+            border-radius: 50%
+        }
+
+        #palette {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            justify-items: center;
+            gap: 6px 4px
+        }
+
+        #palette .swatch {
+            width: min(100%, 35px);
+            height: auto;
+            aspect-ratio: 1;
+            padding: 0;
+            border-radius: 50%;
+            background: var(--swatch);
+            border: 1px solid #ffffff55
+        }
+
+        #palette .swatch:hover,
+        #palette .swatch[aria-pressed=true] {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px
+        }
+
+        #finishes {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px
+        }
+
+        .finish {
+            height: auto;
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-align: left
+        }
+
+        .sample {
+            flex: none;
+            width: 12px;
+            height: 12px;
+            border: 1px solid #ffffff70;
+            border-radius: 50%;
+            background: var(--ink, #ff0000)
+        }
+
+        [data-style="1"] .sample {
+            box-shadow: 0 0 7px var(--ink)
+        }
+
+        [data-style="2"] .sample {
+            background: radial-gradient(circle at 30% 35%, white 0 1px, transparent 2px), radial-gradient(circle at 67% 66%, white 0 1px, transparent 2px), var(--ink)
+        }
+
+        [data-style="3"] .sample {
+            filter: brightness(.75)
+        }
+
+        [data-style="4"] .sample {
+            background: radial-gradient(circle at 33% 28%, white, transparent 42%), var(--ink)
+        }
+
+        [data-style="5"] .sample {
+            background: linear-gradient(135deg, #f8e4ffb0, transparent, #a1d8ff90), var(--ink)
+        }
+
+        [data-style="6"] .sample {
+            background: repeating-linear-gradient(120deg, #0004 0 1px, transparent 1px 3px), var(--ink)
+        }
+
+        input[type=range] {
+            width: 100%;
+            margin: 0;
+            accent-color: var(--accent)
+        }
+
+        #jpg:not(:disabled) {
+            border-color: #3c8bab;
+            background: #103950
+        }
+
+        @media(max-width:640px) and (orientation:portrait) {
+            main {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) auto
+            }
+
+            aside {
+                max-height: 48vh;
+                max-height: 48dvh;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 7px
+            }
+
+            .setup,
+            .palette-field,
+            .actions {
+                grid-column: 1/-1
+            }
+
+            #palette {
+                grid-template-columns: repeat(10, minmax(0, 1fr))
+            }
+
+            #palette .swatch {
+                width: min(100%, 30px)
+            }
+        }
+    </style>
+    <script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+
+</head>
+
+<body>
+    <div class="app">
+        <header>
+            <h1 class="brand">
+                <svg class="badge" viewBox="0 0 48 48" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="bg" x2="100%" y2="100%">
+                            <stop stop-color="#18385a" />
+                            <stop offset="1" stop-color="#24214f" />
+                        </linearGradient>
+                        <linearGradient id="face" x2="100%" y2="100%">
+                            <stop stop-color="#a1fbff" />
+                            <stop offset="1" stop-color="#36a8ed" />
+                        </linearGradient>
+                    </defs>
+                    <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#bg)" stroke="#79c9ff"
+                        stroke-opacity=".55" />
+                    <path d="M24 15V9" stroke="#c1eafe" stroke-width="2" />
+                    <circle cx="24" cy="8" r="2.7" fill="#ff9bd7" />
+                    <path d="M10 20l8-6 20 3-7 6z" fill="#c1fbff" />
+                    <path d="M31 23l7-6v14l-7 6z" fill="#8468e9" />
+                    <path d="M10 20l21 3v14l-21-3z" fill="url(#face)" />
+                    <ellipse cx="16.5" cy="27" rx="2" ry="2.5" fill="#14234e" />
+                    <ellipse cx="25" cy="28.2" rx="2" ry="2.5" fill="#14234e" />
+                    <path d="M18.5 31.5l4 .6" stroke="#14234e" stroke-width="1.4" stroke-linecap="round" />
+                    <path d="M39 7v6m-3-3h6" stroke="#fcee9c" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
+                <span data-t="title">3D 上色工坊</span>
+            </h1>
+            <button id="lang" type="button" lang="en">English</button>
+        </header>
+        <main>
+            <section class="card viewport" data-a="canvas" aria-label="3D 畫布">
+                <div id="stage">
+                    <div id="ring" hidden aria-hidden="true"></div>
+                </div>
+                <p id="status" role="status">載入中…</p>
+            </section>
+            <aside class="card" data-a="tools" aria-label="上色工具">
+                <div class="setup">
+                    <div><label class="label" for="model" data-t="model">模型</label><select id="model" disabled></select>
+                    </div>
+                    <div class="row">
+                        <button id="paint" type="button" data-t="paint" aria-pressed="true" disabled>畫筆</button>
+                        <button id="orbit" type="button" data-t="orbit" aria-pressed="false" disabled>旋轉</button>
+                    </div>
+                </div>
+                <div class="palette-field">
+                    <div class="palette-head">
+                        <span id="palette-label" class="label" data-t="palette">RGB 基本色</span>
+                        <label class="custom"><span data-t="custom">自訂顏色</span><input id="ink" type="color"
+                                value="#ff0000"></label>
+                    </div>
+                    <div id="palette" role="group" aria-labelledby="palette-label"></div>
+                </div>
+                <div>
+                    <span id="finish-label" class="label" data-t="finish">質感</span>
+                    <div id="finishes" role="group" aria-labelledby="finish-label"></div>
+                </div>
+                <div>
+                    <label class="label" for="size" data-t="size">筆刷粗細</label>
+                    <input id="size" type="range" min="5" max="40" value="16">
+                </div>
+                <div class="row actions">
+                    <button id="undo" type="button" data-t="undo" disabled>復原</button>
+                    <button id="clear" type="button" data-t="clear" disabled>清空</button>
+                    <button id="jpg" type="button" data-t="jpg" disabled>下載 JPG</button>
+                </div>
+            </aside>
+        </main>
+    </div>
+    <script type="module">
+        const $ = id => document.getElementById(id);
+        const text = {
+            zh: { title: '3D 上色工坊', canvas: '3D 畫布', tools: '上色工具', model: '模型', paint: '畫筆', orbit: '旋轉', palette: 'RGB 基本色', custom: '自訂顏色', finish: '質感', size: '筆刷粗細', undo: '復原', clear: '清空', jpg: '下載 JPG', loading: '載入中…', error: '無法載入 3D 畫布，請確認網路及 WebGL 支援。', confirm: '清空這款模型的所有筆跡？', storage: '無法儲存到瀏覽器。', jpgError: '無法匯出 JPG，請再試一次。' },
+            en: { title: '3D Paint Studio', canvas: '3D canvas', tools: 'Painting tools', model: 'Model', paint: 'Brush', orbit: 'Rotate', palette: 'RGB basics', custom: 'Custom color', finish: 'Finish', size: 'Brush size', undo: 'Undo', clear: 'Clear', jpg: 'Download JPG', loading: 'Loading…', error: 'Could not load the 3D canvas. Check your connection and WebGL support.', confirm: 'Clear all strokes on this model?', storage: 'Could not save in this browser.', jpgError: 'Could not export the JPG. Please try again.' }
+        };
+        const models = [
+            ['robot', '機器人', 'Robot'], ['cat', '圓滾滾小貓', 'Round Cat'],
+            ['cupcake', '杯子蛋糕', 'Cupcake'], ['rocket', '星星火箭', 'Star Rocket'],
+            ['turtle', '小烏龜', 'Little Turtle'], ['bear', '小熊', 'Teddy Bear'],
+            ['mushroom', '蘑菇屋', 'Mushroom Cottage'], ['snowman', '小雪人', 'Snowman'],
+            ['balloon', '愛心氣球', 'Heart Balloon']
+        ];
+        const colors = [
+            ['#ff0000', '純紅', 'Red'], ['#ff8000', '橙色', 'Orange'], ['#ffff00', '純黃', 'Yellow'], ['#00ff00', '純綠', 'Green'], ['#008000', '深綠', 'Dark green'],
+            ['#00ffff', '青色', 'Cyan'], ['#008080', '藍綠', 'Teal'], ['#0080ff', '天藍', 'Sky blue'], ['#0000ff', '純藍', 'Blue'], ['#000080', '海軍藍', 'Navy'],
+            ['#8000ff', '紫羅蘭', 'Violet'], ['#ff00ff', '洋紅', 'Magenta'], ['#ff80bf', '淺粉', 'Light pink'], ['#800000', '暗紅', 'Maroon'], ['#804000', '棕色', 'Brown'],
+            ['#ffffff', '白色', 'White'], ['#c0c0c0', '淺灰', 'Light gray'], ['#808080', '中灰', 'Medium gray'], ['#404040', '深灰', 'Dark gray'], ['#000000', '黑色', 'Black']
+        ];
+        const styles = [
+            ['經典', 'Classic', '柔和反光', 'Balanced sheen'],
+            ['螢光', 'Neon', '背光面也會亮', 'Self-lit color'],
+            ['亮粉', 'Glitter', '亮點隨角度閃爍', 'Angle-dependent sparkles'],
+            ['霧面', 'Matte', '降低表面反光', 'Low sheen'],
+            ['亮面漆', 'Gloss', '集中高光', 'Tight, bright highlights'],
+            ['緞面', 'Satin', '柔和珠光', 'Soft pearlescence'],
+            ['砂面', 'Sand', '細顆粒紋理', 'Fine grain']
+        ];
+        let lang = 'zh', finish = 0, message = 'loading';
+        const localized = row => row[lang === 'zh' ? 1 : 2];
+        function status(key) { message = key; $('status').textContent = text[lang][key] ?? ''; }
+        function make(parent, tag, cls = '') {
+            const node = document.createElement(tag); node.className = cls; $(parent).append(node); return node;
+        }
+        const options = models.map(([id]) => { const o = make('model', 'option'); o.value = id; return o; });
+        const swatches = colors.map(([hex]) => {
+            const b = make('palette', 'button', 'swatch'); b.type = 'button'; b.style.setProperty('--swatch', hex);
+            b.onclick = () => { $('ink').value = hex; syncTools(); }; return b;
+        });
+        const finishes = styles.map((_, i) => {
+            const b = make('finishes', 'button', 'finish'), sample = document.createElement('span'), label = document.createElement('span');
+            b.type = 'button'; b.dataset.style = i; sample.className = 'sample'; sample.setAttribute('aria-hidden', 'true');
+            b.append(sample, label); b.onclick = () => { finish = i; syncTools(); }; return { b, label };
+        });
+        function syncTools() {
+            const hex = $('ink').value;
+            $('finishes').style.setProperty('--ink', hex);
+            swatches.forEach((b, i) => {
+                const row = colors[i]; b.title = `${localized(row)} · ${row[0].toUpperCase()}`;
+                b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(row[0] === hex));
+            });
+            finishes.forEach(({ b, label }, i) => {
+                label.textContent = styles[i][lang === 'zh' ? 0 : 1];
+                b.title = styles[i][lang === 'zh' ? 2 : 3]; b.setAttribute('aria-pressed', String(i === finish));
+            });
+        }
+        function translate() {
+            const t = text[lang];
+            document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en'; document.title = t.title;
+            document.querySelectorAll('[data-t]').forEach(el => el.textContent = t[el.dataset.t]);
+            document.querySelectorAll('[data-a]').forEach(el => el.setAttribute('aria-label', t[el.dataset.a]));
+            options.forEach((o, i) => o.textContent = localized(models[i]));
+            $('lang').textContent = lang === 'zh' ? 'English' : '繁體中文'; $('lang').lang = lang === 'zh' ? 'en' : 'zh-Hant';
+            syncTools(); status(message);
+        }
+        $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; translate(); };
+        $('ink').oninput = syncTools; translate();
+
+        async function start() {
+            const T = await import('three');
+            const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+            const stage = $('stage'), ring = $('ring');
+            const renderer = new T.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+            const canvas = renderer.domElement; stage.prepend(canvas);
+            const scene = new T.Scene(); scene.background = new T.Color('#101c30');
+            const camera = new T.PerspectiveCamera(40, 1, .1, 100);
+            const controls = new OrbitControls(camera, canvas);
+            controls.enablePan = false; controls.mouseButtons.RIGHT = T.MOUSE.ROTATE; controls.mouseButtons.MIDDLE = null;
+            canvas.addEventListener('contextmenu', e => e.preventDefault());
+            scene.add(new T.HemisphereLight(0xe8f6ff, 0x7286ad, 1.45));
+            for (const [c, n, x, y, z] of [[0xfff4e7, 2.4, 3, 5, 5], [0x91d5ff, 1.15, -4, 3, -4]]) {
+                const light = new T.DirectionalLight(c, n); light.position.set(x, y, z); scene.add(light);
+            }
+
+            const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .44 });
+            material.onBeforeCompile = s => {
+                s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 brushA,brushB;
+      varying vec3 vA,vB,vP;
+    `).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vA=brushA;vB=brushB;vP=position;
+    `);
+                s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vA,vB,vP;
+      float grainHash(vec3 p){
+        p=fract(p*vec3(0.1031,0.11369,0.13787));
+        p+=dot(p,p.yzx+19.19);
+        return fract((p.x+p.y)*p.z);
+      }
+    `).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor=clamp(roughnessFactor-0.17*vA.y+0.56*vA.z-0.23*vB.x+0.13*vB.y+0.48*vB.z,0.15,1.0);
+    `).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance+=diffuseColor.rgb/max(0.08,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)))*0.60*vA.x;
+    `).replace('#include <opaque_fragment>', `
+      vec3 grainP=vP*105.0;
+      vec3 cell=floor(grainP);
+      vec3 seed=vec3(grainHash(cell),grainHash(cell+27.0),grainHash(cell+51.0));
+      float px=length(fwidth(grainP));
+      float aa=clamp(px*0.18,0.035,0.25);
+      float speck=1.0-smoothstep(0.17,0.17+aa,length(fract(grainP)-(0.23+seed*0.54)));
+      vec3 eyeDir=normalize(vViewPosition);
+      float glint=pow(0.5+0.5*cos(dot(eyeDir,vec3(0.65,0.35,0.45))*23.0+seed.x*36.0),6.0);
+      outgoingLight+=mix(vec3(0.64,0.83,1.0),vec3(1.0,0.88,0.67),seed.y)*speck*(0.10+1.65*glint)*vA.y;
+      float edge=1.0-clamp(dot(normalize(normal),eyeDir),0.0,1.0);
+      outgoingLight+=mix(vec3(0.78,0.61,1.0),vec3(0.58,0.87,1.0),edge)*(0.025+0.19*pow(edge,1.8))*vB.y;
+      outgoingLight*=1.0+0.55*(seed.x-0.5)*(1.0-smoothstep(0.55,1.8,px))*vB.z;
+      #include <opaque_fragment>
+    `);
+            };
+
+            const cache = new Map(), tint = new T.Color();
+            let active = null, stroke = null, mode = 'paint', hover = null, orbiting = false, exporting = false;
+            function build(id) {
+                const s = {
+                    id, root: new T.Group(), parts: [], pickables: [], art: [], history: [], painted: 0,
+                    targetY: id === 'turtle' ? .80 : id === 'mushroom' ? 1.25 : 1.45,
+                    key: id === 'robot' ? 'robot-brush-finishes-v1' : `studio-${id}-v1`
+                };
+                function mesh(g, mat, x, y, z, tilt = 0) {
+                    const m = new T.Mesh(g, mat); m.position.set(x, y, z); m.rotation.z = tilt;
+                    s.root.add(m); s.pickables.push(m); return m;
+                }
+                function part(g, x, y, z, tilt = 0, base = '#e4dff0') {
+                    const color = new T.Color(base), n = g.attributes.position.count, rgb = new Float32Array(n * 3);
+                    for (let i = 0; i < n; i++)color.toArray(rgb, i * 3);
+                    const attr = a => new T.BufferAttribute(a, 3).setUsage(T.DynamicDrawUsage);
+                    g.setAttribute('color', attr(rgb));
+                    g.setAttribute('brushA', attr(new Float32Array(n * 3)));
+                    g.setAttribute('brushB', attr(new Float32Array(n * 3)));
+                    const m = mesh(g, material, x, y, z, tilt); m.userData.index = s.parts.length; m.userData.base = color;
+                    s.parts.push(m); s.art.push(Object.create(null)); return m;
+                }
+                const deco = (g, c, x, y, z) => mesh(g, new T.MeshStandardMaterial({ color: c, roughness: .72 }), x, y, z);
+                const sphere = (r = .5) => new T.SphereGeometry(r, 64, 40);
+                const oval = (x, y, z, a, b, c, color, tilt = 0) => part(sphere(1).scale(a, b, c), x, y, z, tilt, color);
+                const box = (w, h, d, x, y, z, t) => part(new T.BoxGeometry(w, h, d, Math.ceil(w * 38), Math.ceil(h * 38), Math.ceil(d * 38)), x, y, z, t);
+                const vecs = points => points.map(p => new T.Vector3(...p));
+                const tube = (points, r, c) => part(new T.TubeGeometry(new T.CatmullRomCurve3(vecs(points)), 56, r, 24, false), 0, 0, 0, 0, c);
+                const lathe = (profile, steps = 84, segments = 80) => new T.LatheGeometry(new T.SplineCurve(profile.map(p => new T.Vector2(...p))).getPoints(steps).map(p => new T.Vector2(Math.max(0, p.x), p.y)), segments);
+                function eyes(x, y, z, r = .062) {
+                    for (const sign of [-1, 1]) {
+                        deco(sphere(r).scale(1, 1.14, .67), 0x282439, sign * x, y, z);
+                        deco(sphere(r * .26), 0xffffff, sign * x + r * .23, y + r * .30, z + r * .60);
+                    }
+                }
+                function star(size) {
+                    const shape = new T.Shape();
+                    for (let i = 0; i < 10; i++) {
+                        const a = Math.PI / 2 + i * Math.PI / 5, r = size * (i % 2 ? .48 : 1), x = r * Math.cos(a), y = r * Math.sin(a);
+                        if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+                    }
+                    shape.closePath();
+                    return new T.ExtrudeGeometry(shape, { depth: .035, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2 });
+                }
+
+                // 保留模型零件順序和頂點索引，讓既有筆跡仍能讀取。
+                if (id === 'robot') {
+                    box(1.18, .79, .86, 0, 2.18, 0);
+                    box(1.07, .89, .71, 0, 1.27, 0);
+                    part(new T.CylinderGeometry(.07, .07, .22, 24, 10), 0, 2.68, 0);
+                    part(new T.SphereGeometry(.12, 32, 20), 0, 2.83, 0);
+                    for (const k of [-1, 1]) {
+                        box(.32, .76, .39, k * .75, 1.32, 0, k * .18);
+                        box(.39, .63, .58, k * .28, .49, .05);
+                        deco(new T.SphereGeometry(.083, 24, 16), 0x182436, k * .23, 2.23, .43);
+                    }
+                } else if (id === 'cat') {
+                    oval(0, 1.03, 0, .73, .79, .61, '#fff0db');
+                    oval(0, 1.97, .12, .78, .59, .62, '#fff0db');
+                    for (const k of [-1, 1]) {
+                        part(new T.ConeGeometry(.32, .65, 40, 24).scale(1, 1, .64), k * .5, 2.45, .08, -k * .28, '#fff0db').rotation.x = -.08;
+                        oval(k * .49, 2.48, .19, .14, .21, .08, '#f7bdca', -k * .28);
+                        oval(k * .38, .37, .42, .29, .23, .35, '#fff0db');
+                        deco(sphere(.077).scale(1, 1.35, .65), 0x232941, k * .27, 2.03, .70);
+                        deco(sphere(.023), 0xffffff, k * .27 + .019, 2.065, .744);
+                        oval(k * .38, 1.84, .645, .13, .063, .024, '#f7bdca');
+                    }
+                    deco(sphere(.075).scale(1, .65, .55), 0xcb6c8c, 0, 1.90, .744);
+                    tube([[.36, .69, -.3], [.86, .64, -.42], [1.09, 1.08, -.36], [1.02, 1.47, -.22]], .115, '#fff0db');
+                    oval(1.02, 1.47, -.22, .115, .115, .115, '#fff0db');
+                } else if (id === 'cupcake') {
+                    const wrapper = new T.CylinderGeometry(.79, .57, .86, 96, 34), p = wrapper.attributes.position;
+                    for (let i = 0; i < p.count; i++) {
+                        const x = p.getX(i), z = p.getZ(i), f = 1 + .035 * Math.cos(Math.atan2(z, x) * 24);
+                        p.setX(i, x * f); p.setZ(i, z * f);
+                    }
+                    wrapper.computeVertexNormals();
+                    part(wrapper, 0, .60, 0, 0, '#d4c7ff');
+                    oval(0, 1.12, 0, .82, .25, .82, '#ffe2c4');
+                    oval(0, 1.35, 0, .77, .33, .77, '#ffeaf4');
+                    oval(.03, 1.68, 0, .62, .30, .62, '#ffeaf4');
+                    oval(-.04, 1.96, 0, .45, .27, .45, '#ffeaf4');
+                    oval(.04, 2.19, 0, .29, .23, .29, '#ffeaf4');
+                    oval(.04, 2.49, 0, .17, .17, .17, '#ff668a');
+                    const stem = new T.QuadraticBezierCurve3(...vecs([[.04, 2.60, 0], [.04, 2.79, 0], [.19, 2.81, 0]]));
+                    deco(new T.TubeGeometry(stem, 20, .022, 10, false), 0x87526b, 0, 0, 0);
+                    for (let i = 0; i < 12; i++) {
+                        const a = i * Math.PI * 2 / 12;
+                        oval(Math.cos(a) * .70, 1.48, Math.sin(a) * .70, .045, .045, .045, ['#ffb786', '#a9def9', '#c5b4ff'][i % 3]);
+                    }
+                } else if (id === 'rocket') {
+                    part(lathe([[0, .49], [.35, .49], [.51, .62], [.57, .94], [.59, 1.32], [.56, 1.77], [.47, 2.13], [.34, 2.43], [.18, 2.69], [0, 2.88]]), 0, 0, 0, 0, '#e9f5ff');
+                    for (let i = 0; i < 3; i++) {
+                        const a = i * Math.PI * 2 / 3 + .55;
+                        oval(Math.sin(a) * .52, .79, Math.cos(a) * .52, .14, .59, .31, '#bcb2ff').rotation.y = a;
+                    }
+                    part(new T.CylinderGeometry(.34, .41, .20, 64, 10), 0, .39, 0, 0, '#aabbd8');
+                    oval(0, 1.74, .50, .32, .32, .145, '#a7bdfc');
+                    deco(sphere(1).scale(.235, .235, .065), 0x254369, 0, 1.74, .636);
+                    deco(sphere(1).scale(.074, .039, .012), 0xb4edff, -.075, 1.82, .691);
+                    deco(star(.16), 0xffd975, 0, 1.11, .58);
+                } else if (id === 'turtle') {
+                    oval(0, .52, -.15, .86, .30, .83, '#f2e2a6');
+                    oval(0, .77, -.20, .88, .63, .85, '#b8dfa6');
+                    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+                        oval(x * .68, .32, z * .49 - .08, .31, .16, .24, '#a0d6b3', x * .14);
+                    }
+                    oval(0, .63, .71, .39, .32, .43, '#a0d6b3');
+                    eyes(.155, .72, 1.08, .047);
+                    oval(0, .45, -.99, .12, .12, .24, '#a0d6b3');
+                } else if (id === 'bear') {
+                    oval(0, 1.00, 0, .64, .72, .52, '#eac7a8');
+                    oval(0, .97, .43, .40, .46, .12, '#fff0db');
+                    oval(0, 1.96, .08, .68, .59, .60, '#eac7a8');
+                    for (const k of [-1, 1]) {
+                        oval(k * .5, 2.39, 0, .25, .27, .20, '#eac7a8');
+                        oval(k * .5, 2.40, .16, .145, .16, .06, '#f6b9b2');
+                        oval(k * .60, 1.12, .02, .24, .43, .25, '#eac7a8', k * .4);
+                        oval(k * .38, .39, .29, .30, .23, .34, '#eac7a8');
+                    }
+                    oval(0, 1.78, .58, .28, .19, .15, '#fff0db');
+                    eyes(.24, 1.99, .62, .062);
+                    deco(sphere(.085).scale(1, .64, .55), 0x59382f, 0, 1.84, .72);
+                } else if (id === 'mushroom') {
+                    oval(0, .81, 0, .58, .66, .53, '#fff1d9');
+                    part(lathe([[0, 1.12], [.49, 1.12], [.86, 1.18], [1.01, 1.32], [.91, 1.62], [.69, 1.87], [.39, 2.05], [0, 2.13]]), 0, 0, 0, 0, '#f8a4af');
+                    for (const [x, y, z, a, b] of [[-.46, 1.54, .67, .14, .12], [.45, 1.70, .58, .14, .11], [.02, 1.84, .56, .15, .11], [-.35, 1.79, -.60, .13, .10], [.57, 1.42, -.72, .14, .12]]) {
+                        oval(x, y, z, a, b, .055, '#fff4dc');
+                    }
+                    oval(0, .52, .47, .24, .34, .105, '#ba9fdf');
+                    oval(.09, .49, .566, .038, .038, .025, '#ffe091');
+                    for (const k of [-1, 1]) {
+                        oval(k * .34, .90, .413, .105, .13, .042, '#a9ddef');
+                    }
+                } else if (id === 'snowman') {
+                    oval(0, .77, 0, .67, .61, .61, '#f2f9ff');
+                    oval(0, 1.48, 0, .51, .48, .48, '#f2f9ff');
+                    oval(0, 2.13, .03, .51, .46, .47, '#f2f9ff');
+                    eyes(.17, 2.20, .464, .049);
+                    part(new T.ConeGeometry(.085, .30, 40, 22).rotateX(Math.PI / 2), 0, 2.07, .58, 0, '#ff9d60');
+                    for (const y of [.91, 1.14, 1.44]) {
+                        oval(0, y, y < 1.16 ? .54 : .465, .058, .058, .04, '#8297b8');
+                    }
+                    part(new T.TorusGeometry(.35, .105, 24, 80).rotateX(Math.PI / 2), 0, 1.78, .02, 0, '#89c4e9');
+                    oval(.19, 1.53, .41, .13, .28, .055, '#89c4e9', .21);
+                    part(new T.CylinderGeometry(.46, .46, .085, 64, 6), 0, 2.48, .01, 0, '#a894d7');
+                    part(new T.CylinderGeometry(.28, .32, .32, 64, 20), 0, 2.66, .01, 0, '#a894d7');
+                } else if (id === 'balloon') {
+                    const g = new T.SphereGeometry(1, 96, 56), p = g.attributes.position, uv = g.attributes.uv;
+                    for (let i = 0; i < p.count; i++) {
+                        const a = 2 * Math.PI * (1 - uv.getX(i)), phi = Math.PI * (1 - uv.getY(i));
+                        const spread = Math.sin(phi), sn = Math.sin(a);
+                        const x = 16 * sn ** 3;
+                        const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+                        p.setXYZ(i, x * .055 * spread, (y + 2) * .055 * spread, .40 * Math.cos(phi));
+                    }
+                    g.computeVertexNormals();
+                    const index = g.index;
+                    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), u = new T.Vector3();
+                    let volume = 0;
+                    for (let i = 0; i < index.count; i += 3) {
+                        a.fromBufferAttribute(p, index.getX(i)); b.fromBufferAttribute(p, index.getX(i + 1)); c.fromBufferAttribute(p, index.getX(i + 2));
+                        volume += a.dot(u.crossVectors(b, c));
+                    }
+                    if (volume < 0) {
+                        for (let i = 0; i < index.count; i += 3) {
+                            const tmp = index.getX(i + 1); index.setX(i + 1, index.getX(i + 2)); index.setX(i + 2, tmp);
+                        }
+                        g.computeVertexNormals();
+                    }
+                    part(g, 0, 1.99, 0, -.12, '#fbb5d6');
+                    part(new T.ConeGeometry(.14, .20, 40, 16), -.10, 1.07, 0, -.12, '#fbb5d6');
+                    tube([[-.10, 1.02, 0], [-.21, .80, .05], [.03, .55, .06], [-.10, .29, 0]], .026, '#c8cff7');
+                    oval(-.10, .25, 0, .31, .11, .24, '#b9abe6');
+                }
+                // 不加入共用底盤。
+                load(s); return s;
+            }
+
+            function write(s, j, i, value, ink) {
+                const m = s.parts[j], a = m.geometry.attributes, entries = s.art[j];
+                const had = entries[i] !== undefined;
+                if (value === undefined) {
+                    if (had) s.painted--;
+                    delete entries[i]; m.userData.base.toArray(a.color.array, i * 3);
+                } else {
+                    if (!had) s.painted++;
+                    entries[i] = value; (ink || tint.set(value.slice(0, 7))).toArray(a.color.array, i * 3);
+                }
+                const f = value?.[7];
+                a.brushA.setXYZ(i, +(f === '1'), +(f === '2'), +(f === '3'));
+                a.brushB.setXYZ(i, +(f === '4'), +(f === '5'), +(f === '6'));
+            }
+            function dirty(s, j) {
+                const a = s.parts[j].geometry.attributes;
+                for (const k of ['color', 'brushA', 'brushB']) a[k].needsUpdate = true;
+            }
+            function load(s) {
+                try {
+                    const raw = localStorage.getItem(s.key) ?? (s.id === 'robot' ? localStorage.getItem('robot-brush-v1') : null);
+                    const data = JSON.parse(raw ?? 'null');
+                    if (!Array.isArray(data) || data.length !== s.parts.length) return;
+                    data.forEach((entries, j) => {
+                        if (!entries || typeof entries !== 'object') return;
+                        const n = s.parts[j].geometry.attributes.position.count;
+                        for (const [i, v] of Object.entries(entries)) {
+                            if (/^(0|[1-9]\d*)$/.test(i) && Number(i) < n && typeof v === 'string' && /^#[0-9a-f]{6}[0-6]?$/i.test(v))
+                                write(s, j, Number(i), v.length === 7 ? v + '0' : v);
+                        }
+                        dirty(s, j);
+                    });
+                } catch { }
+            }
+            function save(s) {
+                try { localStorage.setItem(s.key, JSON.stringify(s.art)); status(''); }
+                catch { status('storage'); }
+            }
+            function syncButtons() {
+                $('undo').disabled = !active || !!stroke || !active.history.length;
+                $('clear').disabled = !active || !!stroke || !active.painted;
+                $('jpg').disabled = !active || exporting;
+            }
+
+            const radius = () => Number($('size').value) / 160;
+            const ray = new T.Raycaster(), center = new T.Vector3(), view = new T.Vector3();
+            function pick(x, y, r) {
+                if (!active || !r.width || !r.height || x < r.left || x >= r.right || y < r.top || y >= r.bottom) return null;
+                camera.updateMatrixWorld();
+                ray.setFromCamera({ x: 2 * (x - r.left) / r.width - 1, y: 1 - 2 * (y - r.top) / r.height }, camera);
+                const hit = ray.intersectObjects(active.pickables, false)[0];
+                return hit?.object.userData.index === undefined ? null : hit;
+            }
+            function updateRing() {
+                const r = canvas.getBoundingClientRect();
+                const hit = hover && mode === 'paint' && !orbiting && pick(hover.x, hover.y, r);
+                ring.hidden = !hit; stage.classList.toggle('preview', !!hit);
+                if (!hit) return;
+                const depth = -view.copy(hit.point).applyMatrix4(camera.matrixWorldInverse).z;
+                const d = (stroke?.radius ?? radius()) * r.height * camera.projectionMatrix.elements[5] / depth;
+                ring.style.left = `${hover.x - r.left}px`; ring.style.top = `${hover.y - r.top}px`;
+                ring.style.width = ring.style.height = `${d}px`;
+            }
+            function track(e) { hover = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }; updateRing(); }
+            controls.addEventListener('start', () => { orbiting = true; updateRing(); });
+            controls.addEventListener('end', () => { orbiting = false; updateRing(); });
+            controls.addEventListener('change', updateRing);
+            $('size').oninput = updateRing;
+
+            function stamp(hit) {
+                if (!hit) return;
+                const m = hit.object, j = m.userData.index, p = m.geometry.attributes.position;
+                const { state, changes, value, ink, radius: r } = stroke, previous = changes[j];
+                m.worldToLocal(center.copy(hit.point));
+                let changed = false;
+                for (let i = 0; i < p.count; i++) {
+                    const dx = p.getX(i) - center.x, dy = p.getY(i) - center.y, dz = p.getZ(i) - center.z;
+                    if (dx * dx + dy * dy + dz * dz > r * r || state.art[j][i] === value) continue;
+                    if (!previous.has(i)) previous.set(i, state.art[j][i]);
+                    write(state, j, i, value, ink); changed = true;
+                }
+                if (changed) dirty(state, j);
+            }
+            function trace(e) {
+                if (!stroke || stroke.id !== e.pointerId) return;
+                const { x, y } = stroke, dx = e.clientX - x, dy = e.clientY - y;
+                const n = Math.min(150, Math.ceil(Math.hypot(dx, dy) / 3)), r = canvas.getBoundingClientRect();
+                for (let i = 1; i <= n; i++)stamp(pick(x + dx * i / n, y + dy * i / n, r));
+                stroke.x = e.clientX; stroke.y = e.clientY;
+            }
+            function endStroke(e) {
+                if (!stroke || (e && stroke.id !== e.pointerId)) return;
+                const { id, changes, state } = stroke; stroke = null;
+                if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+                if (changes.some(m => m.size)) {
+                    state.history.push(changes); if (state.history.length > 24) state.history.shift();
+                    save(state);
+                }
+                syncButtons(); updateRing();
+            }
+            canvas.addEventListener('pointerdown', e => {
+                if (mode !== 'paint' || (e.button !== 0 && e.pointerType !== 'touch')) return;
+                e.stopImmediatePropagation();
+                if (!active || stroke || orbiting || !e.isPrimary) return;
+                const hit = pick(e.clientX, e.clientY, canvas.getBoundingClientRect());
+                if (!hit) return;
+                canvas.setPointerCapture(e.pointerId);
+                const hex = $('ink').value;
+                stroke = {
+                    state: active, id: e.pointerId, x: e.clientX, y: e.clientY, value: hex + finish, ink: new T.Color(hex),
+                    radius: radius(), changes: active.parts.map(() => new Map())
+                };
+                syncButtons(); stamp(hit); track(e);
+            }, true);
+            canvas.addEventListener('pointerenter', track);
+            canvas.addEventListener('pointermove', e => {
+                if (stroke?.id === e.pointerId) {
+                    if (e.pointerType === 'mouse' && !(e.buttons & 1)) endStroke(e); else trace(e);
+                }
+                track(e);
+            });
+            canvas.addEventListener('pointerup', e => { if (e.button === 0) trace(e); endStroke(e); track(e); });
+            canvas.addEventListener('pointerleave', () => { hover = null; updateRing(); });
+            canvas.addEventListener('pointercancel', e => { hover = null; endStroke(e); updateRing(); });
+            canvas.addEventListener('lostpointercapture', endStroke);
+            canvas.addEventListener('wheel', e => {
+                if (stroke) { e.preventDefault(); e.stopImmediatePropagation(); }
+            }, { capture: true, passive: false });
+            function setMode(next) {
+                endStroke(); mode = next;
+                const rotate = mode === 'orbit';
+                controls.mouseButtons.LEFT = rotate ? T.MOUSE.ROTATE : null;
+                controls.touches.ONE = rotate ? T.TOUCH.ROTATE : null;
+                controls.touches.TWO = rotate ? T.TOUCH.DOLLY_PAN : null;
+                $('paint').setAttribute('aria-pressed', String(!rotate));
+                $('orbit').setAttribute('aria-pressed', String(rotate));
+                canvas.style.cursor = rotate ? 'grab' : ''; updateRing();
+            }
+            $('paint').onclick = () => setMode('paint');
+            $('orbit').onclick = () => setMode('orbit');
+            $('undo').onclick = () => {
+                const changes = active.history.pop(); if (!changes) return;
+                changes.forEach((map, j) => {
+                    for (const [i, v] of map) write(active, j, i, v);
+                    if (map.size) dirty(active, j);
+                });
+                syncButtons(); save(active);
+            };
+            $('clear').onclick = () => {
+                if (!confirm(text[lang].confirm)) return;
+                active.history.length = 0;
+                active.art.forEach((entries, j) => {
+                    for (const i of Object.keys(entries)) write(active, j, Number(i), undefined);
+                    dirty(active, j);
+                });
+                syncButtons(); save(active);
+            };
+
+            let framing = 1;
+            function resize() {
+                const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
+                const next = Math.min(5, Math.max(1, .85 / (w / h)));
+                camera.position.sub(controls.target).multiplyScalar(next / framing).add(controls.target);
+                framing = next;
+                controls.minDistance = 3 * framing; controls.maxDistance = 12 * framing;
+                camera.aspect = w / h; camera.updateProjectionMatrix();
+                renderer.setSize(w, h); controls.update(); updateRing();
+            }
+            function switchModel(id) {
+                endStroke(); hover = null;
+                if (!cache.has(id)) cache.set(id, build(id));
+                if (active) scene.remove(active.root);
+                active = cache.get(id); scene.add(active.root); scene.updateMatrixWorld(true);
+                controls.target.set(0, active.targetY, 0);
+                camera.position.set(id === 'robot' ? 4 : id === 'balloon' ? 1.4 : 2.7, id === 'turtle' ? 2.75 : 2.7, id === 'turtle' ? 4.8 : 5.9);
+                camera.position.sub(controls.target).multiplyScalar(framing).add(controls.target);
+                controls.update(); syncButtons(); updateRing();
+            }
+            $('model').onchange = () => switchModel($('model').value);
+
+            $('jpg').onclick = async () => {
+                if (exporting || !active) return;
+                exporting = true; syncButtons();
+                const id = active.id;
+                try {
+                    renderer.render(scene, camera);
+                    const snapshot = document.createElement('canvas');
+                    snapshot.width = canvas.width; snapshot.height = canvas.height;
+                    const ctx = snapshot.getContext('2d');
+                    if (!ctx) throw new Error('2D context unavailable');
+                    ctx.drawImage(canvas, 0, 0);
+                    const blob = await new Promise(resolve => snapshot.toBlob(resolve, 'image/jpeg', .95));
+                    if (!blob) throw new Error('JPEG encoding failed');
+                    const url = URL.createObjectURL(blob), link = document.createElement('a');
+                    link.href = url; link.download = `3d-paint-${id}-${Date.now()}.jpg`;
+                    document.body.append(link); link.click(); link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 30000);
+                } catch (err) { console.error(err); status('jpgError'); }
+                finally { exporting = false; syncButtons(); }
+            };
+
+            $('model').value = 'robot'; switchModel('robot'); resize(); setMode('paint');
+            new ResizeObserver(resize).observe(stage);
+            $('paint').disabled = $('orbit').disabled = $('model').disabled = false;
+            status(''); renderer.setAnimationLoop(() => renderer.render(scene, camera));
+        }
+        start().catch(err => { console.error(err); status('error'); });
+    </script>
+    <script>
+        (() => {
+            if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+
+            const panel = document.querySelector('aside');
+            if (!panel) return;
+
+            const note = document.createElement('small');
+            note.setAttribute('role', 'status');
+            note.style.cssText =
+                'grid-column:1/-1;color:#bac9dd;font-size:.8rem';
+            panel.append(note);
+
+            const labels = {
+                preparing: ['正在準備離線使用…', 'Preparing offline access…'],
+                ready: ['已可離線使用', 'Ready for offline use'],
+                failed: [
+                    '離線資源尚未備妥，請連網後重新整理。',
+                    'Offline files are not ready. Reconnect and reload.'
+                ]
+            };
+            let state = 'preparing';
+
+            function render() {
+                note.textContent = labels[state][document.documentElement.lang === 'en' ? 1 : 0];
+            }
+
+            new MutationObserver(render).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['lang']
+            });
+            render();
+
+            function update(registration) {
+                if (registration.active?.state === 'activated') {
+                    state = 'ready';
+                } else if (registration.installing?.state === 'redundant') {
+                    state = 'failed';
+                }
+                render();
+            }
+
+            navigator.serviceWorker.register('./sw.js').then(registration => {
+                function watch(worker) {
+                    if (!worker) return;
+                    worker.addEventListener('statechange', () => {
+                        if (worker.state === 'activated') state = 'ready';
+                        if (worker.state === 'redundant' && !registration.active) state = 'failed';
+                        render();
+                    });
+                }
+                watch(registration.installing);
+                watch(registration.waiting);
+                registration.addEventListener('updatefound', () => watch(registration.installing));
+                update(registration);
+            }).catch(error => {
+                console.warn('PWA registration failed:', error);
+                state = 'failed';
+                render();
+            });
+        })();
+    </script>
+
+</body>
+
+</html>
