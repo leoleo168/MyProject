@@ -1,6 +1,6 @@
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'dumpling-drop:' + SCOPE.href + ':';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const INDEX = new URL('./index.html', SCOPE).href;
 const THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 

@@ -1493,6 +1493,101 @@ $('daily').onclick = () => startFromMenu(true);
 })();
 </script>
 <script src="./music.js" defer></script>
+<!-- 簡潔主選單：整段貼在 </body> 正上方 -->
+<style>
+#menu .panel {
+  width: min(100%, 440px);
+}
+
+#menu .menu-tagline {
+  margin: 0 0 18px;
+}
+
+#menuMore {
+  margin-top: 14px;
+}
+
+#menuMore summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 10px 14px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#menuMore summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+#menuMore p {
+  font-size: 13px;
+}
+</style>
+
+<script>
+(() => {
+  function simplifyMenu() {
+    const menu = document.getElementById('menu');
+    const panel = menu?.querySelector('.panel');
+    const playRow = document.getElementById('play')?.closest('.row');
+    const intro = panel?.querySelector('[data-t="intro"]');
+    const streak = document.getElementById('streak');
+
+    if (!panel || !playRow || !intro || !streak) return;
+    if (document.getElementById('menuMore')) return;
+
+    const tagline = document.createElement('p');
+    tagline.className = 'menu-tagline';
+    intro.before(tagline);
+
+    const more = document.createElement('details');
+    more.id = 'menuMore';
+
+    const summary = document.createElement('summary');
+    more.append(summary, intro, streak);
+
+    // 搬動原有按鈕列，保留 ID 和已綁定的點擊事件。
+    const extraRows = [...panel.children].filter(
+      el => el.classList.contains('row') && el !== playRow
+    );
+    more.append(...extraRows);
+    playRow.after(more);
+
+    function updateLanguage() {
+      const english = document.documentElement.lang.startsWith('en');
+      tagline.textContent = english
+        ? 'Drop dumplings and merge matching pairs!'
+        : '放下餃子，讓同階餃子合成！';
+      summary.textContent = english ? 'More options' : '更多選項';
+    }
+
+    updateLanguage();
+
+    new MutationObserver(updateLanguage).observe(
+      document.documentElement,
+      { attributes: true, attributeFilter: ['lang'] }
+    );
+
+    // 離開主選單時收起，所以下次返回會是簡潔版。
+    new MutationObserver(() => {
+      if (!menu.classList.contains('show')) more.open = false;
+    }).observe(menu, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+
+  // 等 defer 載入的 music.js 初始化後，再搬動選單按鈕。
+  if (document.readyState === 'complete') {
+    simplifyMenu();
+  } else {
+    window.addEventListener('load', simplifyMenu, { once: true });
+  }
+})();
+</script>
 
 </body>
 </html>
