@@ -1,6 +1,6 @@
 const SCOPE = self.registration.scope;
 const PREFIX = `3d-paint-studio:${SCOPE}:`;
-const CACHE = `${PREFIX}v1`;
+const CACHE = `${PREFIX}v2`;
 const local = file => new URL(file, SCOPE).href;
 
 const PAGE = local('index.html');
