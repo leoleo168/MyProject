@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "餃子下落｜Dumpling Drop",
+  "short_name": "餃子下落",
+  "description": "瞄準蒸籠，投下餃子，一路合成金黃餃子。",
+  "lang": "zh-Hant",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
