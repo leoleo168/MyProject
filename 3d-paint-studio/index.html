@@ -1002,6 +1002,86 @@
             });
         })();
     </script>
+    <script>
+        (() => {
+            const panel = document.querySelector('aside');
+            if (!panel) return;
+
+            const standalone = matchMedia('(display-mode: standalone)');
+            const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+            let installPrompt = null;
+            let installed = false;
+            let showHelp = false;
+
+            const box = document.createElement('div');
+            box.style.gridColumn = '1 / -1';
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.style.cssText = 'height:auto;min-height:38px;padding:7px 12px;border-radius:12px';
+
+            const help = document.createElement('p');
+            help.id = 'install-help';
+            help.setAttribute('role', 'status');
+            help.style.cssText = 'margin:6px 0 0;color:var(--muted);font-size:.85rem;line-height:1.5';
+            button.setAttribute('aria-controls', help.id);
+
+            box.append(button, help);
+            panel.append(box);
+
+            function render() {
+                const en = document.documentElement.lang === 'en';
+                box.hidden = installed || standalone.matches || navigator.standalone === true;
+                button.textContent = en ? '📲 Install app' : '📲 安裝到手機主畫面';
+                button.setAttribute('aria-expanded', String(showHelp));
+                help.hidden = !showHelp;
+                help.textContent = appleMobile
+                    ? (en ? 'Open in Safari, tap Share, then choose Add to Home Screen.'
+                        : '用 Safari 開啟此頁，點「分享」，再選「加入主畫面」。')
+                    : (en ? 'Open your browser menu and look for Install app or Add to Home screen.'
+                        : '打開瀏覽器選單，尋找「安裝應用程式」或「加到主畫面」。');
+            }
+
+            window.addEventListener('beforeinstallprompt', event => {
+                event.preventDefault();
+                installPrompt = event;
+                showHelp = false;
+                render();
+            });
+
+            window.addEventListener('appinstalled', () => {
+                installed = true;
+                installPrompt = null;
+                render();
+            });
+
+            button.addEventListener('click', async () => {
+                if (!installPrompt) {
+                    showHelp = !showHelp;
+                    render();
+                    return;
+                }
+
+                const prompt = installPrompt;
+                installPrompt = null;
+                try {
+                    await prompt.prompt();
+                } catch {
+                    showHelp = true;
+                    render();
+                }
+            });
+
+            standalone.addEventListener?.('change', render);
+            new MutationObserver(render).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['lang']
+            });
+            render();
+        })();
+    </script>
 
 </body>
 
