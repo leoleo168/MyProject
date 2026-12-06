@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#f4f6fb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="口袋載具">
+    <title>口袋載具</title>
+    <link id="manifest" rel="manifest">
+    <script>
+        {
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2845b8"/><rect x="68" y="146" width="376" height="220" rx="34" fill="white"/><path d="M123 191v130m37-130v130m49-130v130m41-130v130m39-130v130m49-130v130m49-130v130" stroke="#172554" stroke-width="16"/></svg>';
+            const url = location.href.split(/[?#]/)[0];
+            document.getElementById('manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
+                name: '口袋載具・會員條碼', short_name: '口袋載具', id: url, start_url: url,
+                display: 'standalone', background_color: '#f4f6fb', theme_color: '#f4f6fb',
+                icons: [{ src: 'data:image/svg+xml,' + encodeURIComponent(svg), sizes: '512x512', type: 'image/svg+xml' }]
+            }));
+        }
+    </script>
+    <style>
+        :root {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f4f6fb;
+            color: #17213b;
+            color-scheme: light
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0
+        }
+
+        main {
+            max-width: 560px;
+            margin: auto;
+            padding: calc(20px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))
+        }
+
+        h1,
+        h2,
+        p {
+            margin: 0
+        }
+
+        h1 {
+            font-size: 2rem
+        }
+
+        h2 {
+            font-size: 1.15rem
+        }
+
+        header,
+        section {
+            margin-bottom: 18px
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e3e8f3;
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 6px 24px #2434660c
+        }
+
+        .hero {
+            background: #243da3;
+            color: white;
+            border: 0
+        }
+
+        .hero .note {
+            color: #e1e7ff
+        }
+
+        .note {
+            color: #4d5874;
+            font-size: .9rem;
+            line-height: 1.55
+        }
+
+        .eyebrow {
+            font-size: .8rem;
+            color: #40539b;
+            font-weight: 750
+        }
+
+        .stack {
+            display: grid;
+            gap: 12px
+        }
+
+        .spaced {
+            margin-top: 12px
+        }
+
+        #guide {
+            margin-bottom: 16px
+        }
+
+        button,
+        input,
+        select {
+            font: inherit
+        }
+
+        button {
+            border: 0;
+            border-radius: 12px;
+            min-height: 44px;
+            padding: 10px 14px;
+            background: #e9eeff;
+            color: #253b8c;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        button:active {
+            transform: scale(.98)
+        }
+
+        button:disabled {
+            opacity: .55
+        }
+
+        .primary {
+            background: #2845b8;
+            color: white
+        }
+
+        .danger {
+            background: #fdebef;
+            color: #912032
+        }
+
+        .tile {
+            display: block;
+            width: 100%;
+            background: white;
+            color: #111;
+            text-align: center;
+            margin-top: 12px
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: auto;
+            image-rendering: pixelated
+        }
+
+        .code {
+            display: block;
+            margin-top: 8px;
+            overflow-wrap: anywhere;
+            font: 600 .95rem ui-monospace, monospace
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px
+        }
+
+        .open {
+            flex: 1;
+            min-width: 0;
+            text-align: left;
+            overflow-wrap: anywhere
+        }
+
+        small {
+            display: block;
+            font-weight: 500;
+            margin-top: 3px
+        }
+
+        dialog {
+            width: min(calc(100% - 24px), 520px);
+            max-height: calc(100dvh - 32px);
+            border: 0;
+            border-radius: 20px;
+            padding: 20px;
+            color: inherit;
+            box-shadow: 0 18px 65px #10183155
+        }
+
+        dialog::backdrop {
+            background: #101830aa
+        }
+
+        label {
+            display: grid;
+            gap: 5px;
+            font-weight: 650
+        }
+
+        input,
+        select {
+            width: 100%;
+            min-height: 44px;
+            padding: 8px 10px;
+            border: 1px solid #bcc7de;
+            border-radius: 9px;
+            background: white;
+            color: inherit;
+            font-size: 16px
+        }
+
+        .display {
+            text-align: center;
+            background: white;
+            margin: 18px 0
+        }
+
+        .status {
+            font-size: .9rem;
+            color: #196144;
+            overflow-wrap: anywhere
+        }
+
+        .status[data-error="true"] {
+            color: #a01d2f
+        }
+
+        [hidden] {
+            display: none !important
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header class="row">
+            <div>
+                <p class="eyebrow">結帳時，一點就開</p>
+                <h1>口袋載具</h1>
+            </div>
+            <button id="install" aria-controls="guide" aria-expanded="false" hidden>加入主畫面</button>
+        </header>
+        <p id="guide" class="card note" role="status" hidden></p>
+        <p id="storage-status" class="status" role="status"></p>
+
+        <section class="card hero" aria-labelledby="carrier-title">
+            <div class="row">
+                <h2 id="carrier-title">手機載具</h2><button id="edit-carrier">設定載具</button>
+            </div>
+            <p id="empty-carrier" class="note spaced">輸入財政部手機條碼，下次開啟就能直接出示。</p>
+            <button id="carrier-tile" class="tile" aria-label="放大手機載具" hidden>
+                <canvas id="carrier-canvas"></canvas><span id="carrier-text" class="code"></span>
+            </button>
+        </section>
+
+        <section class="stack" aria-labelledby="member-title">
+            <div class="row">
+                <h2 id="member-title">會員條碼</h2><button id="add" class="primary">＋ 新增</button>
+            </div>
+            <p id="empty-members" class="card note">還沒有會員卡。你可以拍照、選照片，或手動輸入。</p>
+            <ul id="members"></ul>
+        </section>
+
+        <section class="card stack" aria-labelledby="backup-title">
+            <h2 id="backup-title">備份與還原</h2>
+            <p class="note">換手機或清除瀏覽器資料前，請先匯出。備份包含完整條碼、未加密，請存到只有你能存取的位置。</p>
+            <div class="actions">
+                <button id="export">匯出備份</button>
+                <button id="import">匯入備份</button>
+                <input id="backup-file" type="file" accept=".json,application/json" hidden>
+            </div>
+            <p id="backup-status" class="status" role="status"></p>
+        </section>
+        <p class="note">資料只保存在目前的瀏覽器，不會自動同步。照片在裝置上辨識，不上傳、不保存。</p>
+    </main>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+        <form id="form" class="stack">
+            <div class="row">
+                <h2 id="editor-title"></h2><button id="cancel" type="button">取消</button>
+            </div>
+            <label id="name-label">店家名稱<input id="name" maxlength="50" autocomplete="off" placeholder="例如：書店會員"></label>
+            <div id="scan-tools" class="actions">
+                <button id="take" type="button">拍照辨識</button>
+                <button id="pick" type="button">從相簿選取</button>
+                <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+                <input id="album" type="file" accept="image/*" hidden>
+            </div>
+            <label>條碼內容<input id="value" required maxlength="3000" autocomplete="off" spellcheck="false"></label>
+            <label id="format-label">原始條碼格式<select id="format"></select></label>
+            <p id="feedback" class="status" role="status"></p>
+            <div class="row"><button id="remove" class="danger" type="button" hidden>刪除</button><button id="save"
+                    class="primary" type="submit">儲存</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="viewer" aria-labelledby="view-title">
+        <div class="row">
+            <h2 id="view-title"></h2><button id="close-view">關閉</button>
+        </div>
+        <div class="display"><canvas id="view-canvas" hidden></canvas><span id="view-code" class="code"></span></div>
+        <p id="view-status" class="note" role="status"></p>
+        <button id="copy" class="spaced">複製條碼文字</button>
+    </dialog>
+
+    <dialog id="restore" aria-labelledby="restore-title">
+        <div class="stack">
+            <div class="row">
+                <h2 id="restore-title">確認匯入備份</h2><button id="cancel-restore">取消</button>
+            </div>
+            <p id="backup-summary" class="note"></p>
+            <p class="note"><strong>合併：</strong>保留目前的手機載具與會員卡，跳過重複的卡片。如果目前沒有載具，就使用備份中的載具。</p>
+            <p class="note"><strong>完整取代：</strong>用備份覆蓋所有資料。建議先匯出目前的資料。</p>
+            <div class="actions">
+                <button id="merge" class="primary">合併資料</button>
+                <button id="replace" class="danger">完整取代</button>
+            </div>
+            <p id="restore-status" class="status" role="status"></p>
+        </div>
+    </dialog>
+
+    <script>
+        'use strict';
+        const $ = id => document.getElementById(id);
+        const KEY = 'pocket-barcode-wallet-v1';
+        const BACKUP = 'pocket-barcode-wallet';
+        const carrierPattern = /^\/[0-9A-Z.+-]{7}$/;
+        const formats = {
+            code128: 'Code 128', code39: 'Code 39', ean13: 'EAN-13', ean8: 'EAN-8',
+            upca: 'UPC-A', upce: 'UPC-E', interleaved2of5: 'ITF', codabar: 'Codabar',
+            code93: 'Code 93', qrcode: 'QR Code', datamatrix: 'Data Matrix', pdf417: 'PDF417', azteccode: 'Aztec'
+        };
+        const mapped = {
+            CODE_128: 'code128', CODE_39: 'code39', EAN_13: 'ean13', EAN_8: 'ean8', UPC_A: 'upca',
+            UPC_E: 'upce', ITF: 'interleaved2of5', CODABAR: 'codabar', CODE_93: 'code93',
+            QR_CODE: 'qrcode', DATA_MATRIX: 'datamatrix', PDF_417: 'pdf417', AZTEC: 'azteccode'
+        };
+        const known = f => Object.prototype.hasOwnProperty.call(formats, f);
+        const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+        const blank = () => ({ carrier: '', cards: [] });
+        let state = blank();
+        function status(id, text, error = false) {
+            $(id).textContent = text;
+            $(id).dataset.error = String(error);
+        }
+        function validated(data) {
+            if (!data || typeof data.carrier !== 'string' || (data.carrier !== '' && !carrierPattern.test(data.carrier)) || !Array.isArray(data.cards))
+                throw new Error('載具或會員卡資料格式不正確。');
+            const ids = new Set();
+            const cards = data.cards.map((c, i) => {
+                if (!c || typeof c.name !== 'string' || !c.name.trim() || c.name.length > 50 ||
+                    typeof c.value !== 'string' || !c.value.trim() || c.value.length > 3000 || /[\r\n]/.test(c.value) ||
+                    typeof c.format !== 'string' || !known(c.format))
+                    throw new Error(`第 ${i + 1} 張會員卡的資料格式不正確。`);
+                let id = typeof c.id === 'string' && c.id.length > 0 && c.id.length <= 128 ? c.id : uid();
+                while (ids.has(id)) id = uid();
+                ids.add(id);
+                return { id, name: c.name.trim(), value: c.value, format: c.format };
+            });
+            return { carrier: data.carrier, cards };
+        }
+        try {
+            const raw = localStorage.getItem(KEY);
+            if (raw !== null) state = validated(JSON.parse(raw));
+        } catch {
+            status('storage-status', '無法讀取本機資料。若有備份，可以從下方匯入。', true);
+        }
+        function persist(next, target) {
+            try { localStorage.setItem(KEY, JSON.stringify(next)); }
+            catch {
+                status(target, '儲存失敗：瀏覽器儲存空間不足或未開放。現有資料未變更。', true);
+                return false;
+            }
+            state = next;
+            status('storage-status', '');
+            refresh();
+            return true;
+        }
+        for (const [value, label] of Object.entries(formats)) $('format').add(new Option(label, value));
+
+        const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%*';
+        const patterns = [
+            0x034, 0x121, 0x061, 0x160, 0x031, 0x130, 0x070, 0x025, 0x124, 0x064,
+            0x109, 0x049, 0x148, 0x019, 0x118, 0x058, 0x00d, 0x10c, 0x04c, 0x01c,
+            0x103, 0x043, 0x142, 0x013, 0x112, 0x052, 0x007, 0x106, 0x046, 0x016,
+            0x181, 0x0c1, 0x1c0, 0x091, 0x190, 0x0d0, 0x085, 0x184, 0x0c4, 0x0a8,
+            0x0a2, 0x08a, 0x02a, 0x094
+        ];
+        function drawCarrier(canvas, value) {
+            const chars = '*' + value + '*', unit = 4;
+            canvas.width = (20 + chars.length * 16 - 1) * unit;
+            canvas.height = 156;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#000';
+            let x = 10 * unit;
+            for (const c of chars) {
+                const pattern = patterns[alphabet.indexOf(c)];
+                for (let i = 0; i < 9; i++) {
+                    const w = (pattern & (1 << (8 - i)) ? 3 : 1) * unit;
+                    if (i % 2 === 0) ctx.fillRect(x, 8, w, 140);
+                    x += w;
+                }
+                x += unit;
+            }
+        }
+        const scripts = new Map();
+        const drawing = 'https://cdn.jsdelivr.net/npm/bwip-js@4.5.1/dist/bwip-js-min.js';
+        const scanning = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+        function load(url) {
+            if (!scripts.has(url)) scripts.set(url, new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url; script.onload = resolve;
+                script.onerror = () => {
+                    script.remove();
+                    reject(new Error('無法載入條碼工具，請確認網路連線後重試。'));
+                };
+                document.head.append(script);
+            }).catch(error => { scripts.delete(url); throw error; }));
+            return scripts.get(url);
+        }
+        function drawMember(canvas, value, format) {
+            const length = { ean13: 13, ean8: 8, upca: 12, upce: 8 }[format];
+            if (length && !new RegExp(`^\\d{${length}}$`).test(value))
+                throw new Error('請輸入完整的數字條碼，包含最後一位檢查碼。');
+            window.bwipjs.toCanvas(canvas, {
+                bcid: format, text: value, scale: 3, padding: 12, backgroundcolor: 'FFFFFF',
+                ...(['qrcode', 'datamatrix', 'azteccode', 'pdf417'].includes(format) ? {} : { height: 16 })
+            });
+        }
+        function refresh() {
+            const has = !!state.carrier;
+            $('empty-carrier').hidden = has;
+            $('carrier-tile').hidden = !has;
+            $('edit-carrier').textContent = has ? '編輯' : '設定載具';
+            if (has) {
+                drawCarrier($('carrier-canvas'), state.carrier);
+                $('carrier-text').textContent = state.carrier;
+            }
+            $('empty-members').hidden = state.cards.length > 0;
+            $('members').replaceChildren();
+            for (const card of state.cards) {
+                const li = document.createElement('li'), open = document.createElement('button');
+                const name = document.createElement('span'), format = document.createElement('small'), edit = document.createElement('button');
+                li.className = 'row card'; open.className = 'open';
+                name.textContent = card.name; format.textContent = formats[card.format];
+                edit.textContent = '編輯'; edit.setAttribute('aria-label', '編輯 ' + card.name);
+                open.append(name, format); open.onclick = () => show(card); edit.onclick = () => editCard(card);
+                li.append(open, edit); $('members').append(li);
+            }
+        }
+
+        let editing, editSession = 0, viewSession = 0, busy = false;
+        function setBusy(value) {
+            busy = value;
+            for (const id of ['save', 'remove', 'take', 'pick', 'name', 'value', 'format']) $(id).disabled = value;
+        }
+        function editCard(card, carrier = false) {
+            editSession++; editing = { carrier, id: card?.id }; setBusy(false);
+            $('editor-title').textContent = carrier ? '設定手機載具' : card ? '編輯會員卡' : '新增會員卡';
+            for (const id of ['name-label', 'format-label', 'scan-tools']) $(id).hidden = carrier;
+            $('remove').hidden = carrier ? !state.carrier : !card;
+            $('name').value = card?.name || '';
+            $('value').value = carrier ? state.carrier : card?.value || '';
+            $('value').placeholder = carrier ? '例如 /ABC1234' : '拍照辨識或輸入條碼內容';
+            $('format').value = card?.format || 'code128';
+            status('feedback', ''); $('editor').showModal();
+        }
+        const editActive = session => session === editSession && $('editor').open;
+        $('edit-carrier').onclick = () => editCard(null, true);
+        $('add').onclick = () => editCard(null);
+        $('cancel').onclick = () => $('editor').close();
+        $('remove').onclick = () => {
+            if (!confirm(editing.carrier ? '移除手機載具？' : '刪除這張會員卡？')) return;
+            const next = editing.carrier ? { ...state, carrier: '' } : { ...state, cards: state.cards.filter(c => c.id !== editing.id) };
+            if (persist(next, 'feedback')) $('editor').close();
+        };
+        $('form').onsubmit = async event => {
+            event.preventDefault();
+            if (busy) return;
+            const session = editSession, job = editing, value = $('value').value;
+            if (job.carrier) {
+                const carrier = value.trim().toUpperCase();
+                if (!carrierPattern.test(carrier)) {
+                    status('feedback', '請輸入「/」加上 7 碼英數字或符號（. + -）。', true); return;
+                }
+                if (persist({ ...state, carrier }, 'feedback')) $('editor').close();
+                return;
+            }
+            const name = $('name').value.trim(), format = $('format').value;
+            if (!name || !value.trim()) { status('feedback', '請填寫店家名稱與條碼內容。', true); return; }
+            setBusy(true); status('feedback', '正在檢查條碼…');
+            try {
+                await load(drawing);
+                if (!editActive(session)) return;
+                drawMember(document.createElement('canvas'), value, format);
+                const card = { id: job.id || uid(), name, value, format };
+                const cards = job.id ? state.cards.map(c => c.id === job.id ? card : c) : [card, ...state.cards];
+                if (persist({ ...state, cards }, 'feedback')) $('editor').close();
+            } catch (error) {
+                if (editActive(session)) status('feedback', error.message || '無法繪製，請檢查條碼內容與格式。', true);
+            } finally {
+                if (editActive(session)) setBusy(false);
+            }
+        };
+
+        $('take').onclick = () => $('camera').click();
+        $('pick').onclick = () => $('album').click();
+        for (const id of ['camera', 'album']) $(id).onchange = async event => {
+            const file = event.target.files?.[0]; event.target.value = '';
+            if (!file || busy || !$('editor').open || editing.carrier) return;
+            const session = editSession, url = URL.createObjectURL(file);
+            let reader;
+            setBusy(true); status('feedback', '正在辨識照片…');
+            try {
+                await load(scanning);
+                if (!editActive(session)) return;
+                reader = new ZXing.BrowserMultiFormatReader();
+                const result = await reader.decodeFromImageUrl(url);
+                if (!editActive(session)) return;
+                const format = mapped[ZXing.BarcodeFormat[result.getBarcodeFormat()]], text = result.getText();
+                if (!format || /[\r\n]/.test(text) || text.length > 3000) {
+                    status('feedback', '已辨識，但此格式或內容無法完整重製。', true); return;
+                }
+                $('value').value = text; $('format').value = format;
+                status('feedback', '辨識成功。請確認內容、填寫店名，再按儲存。');
+            } catch (error) {
+                if (editActive(session)) status('feedback', error.message?.startsWith('無法載入') ? error.message :
+                    '沒有讀到條碼。請靠近拍攝、避免反光，或改用手動輸入。', true);
+            } finally {
+                try { reader?.reset(); } finally {
+                    URL.revokeObjectURL(url);
+                    if (editActive(session)) setBusy(false);
+                }
+            }
+        };
+
+        async function show(card) {
+            const session = ++viewSession, canvas = $('view-canvas');
+            const active = () => session === viewSession && $('viewer').open;
+            canvas.hidden = true; $('view-title').textContent = card.name; $('view-code').textContent = card.value;
+            $('view-status').textContent = card.carrier ? '' : '正在載入條碼…';
+            $('copy').onclick = async () => {
+                let message;
+                try { await navigator.clipboard.writeText(card.value); message = '已複製條碼文字。'; }
+                catch { message = '無法自動複製，請長按條碼文字手動複製。'; }
+                if (active()) $('view-status').textContent = message;
+            };
+            $('viewer').showModal();
+            try {
+                if (card.carrier) drawCarrier(canvas, card.value);
+                else {
+                    await load(drawing);
+                    if (!active()) return;
+                    drawMember(canvas, card.value, card.format);
+                }
+                canvas.hidden = false; $('view-status').textContent = '若掃不到，請調高手機亮度。';
+            } catch {
+                if (active()) $('view-status').textContent = '目前無法繪製條碼，可先使用畫面上的條碼文字。';
+            }
+        }
+        $('carrier-tile').onclick = () => show({ name: '手機載具', value: state.carrier, carrier: true });
+        $('close-view').onclick = () => $('viewer').close();
+
+        // 備份只包含資料，不含照片，也不傳到伺服器。
+        $('export').onclick = () => {
+            if (!state.carrier && !state.cards.length) {
+                status('backup-status', '目前沒有可備份的載具或會員卡。', true); return;
+            }
+            const now = new Date();
+            const stamp = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+            const payload = { app: BACKUP, version: 1, exportedAt: now.toISOString(), data: state };
+            const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url; link.download = `pocket-barcode-wallet-${stamp}.json`;
+            document.body.append(link); link.click(); link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            status('backup-status', '已送出下載。請確認檔案已存到「檔案」或「下載」資料夾。');
+        };
+
+        let pending = null;
+        $('import').onclick = () => $('backup-file').click();
+        $('backup-file').onchange = async event => {
+            const file = event.target.files?.[0]; event.target.value = '';
+            if (!file) return;
+            $('import').disabled = true;
+            pending = null;
+            status('backup-status', '正在讀取備份…');
+            try {
+                if (file.size > 12 * 1024 * 1024) throw new Error('檔案超過 12 MB，請選擇口袋載具匯出的 JSON 備份。');
+                let backup;
+                try { backup = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); }
+                catch { throw new Error('無法讀取 JSON。請選擇口袋載具匯出的完整備份檔。'); }
+                if (!backup || backup.app !== BACKUP || backup.version !== 1)
+                    throw new Error('這不是支援的口袋載具備份。');
+                pending = validated(backup.data);
+                const conflict = state.carrier && pending.carrier && state.carrier !== pending.carrier;
+                $('backup-summary').textContent = `備份內容：${pending.carrier ? '含手機載具' : '無手機載具'}、${pending.cards.length} 張會員卡。` +
+                    (conflict ? ' 備份與目前的載具不同；合併會保留目前的載具。' : '');
+                status('backup-status', ''); status('restore-status', ''); $('restore').showModal();
+            } catch (error) {
+                pending = null;
+                status('backup-status', error.message || '無法匯入備份。', true);
+            } finally { $('import').disabled = false; }
+        };
+        $('cancel-restore').onclick = () => $('restore').close();
+        $('restore').addEventListener('close', () => { pending = null; });
+
+        // 以店名、格式與完整條碼內容辨識重複卡片，不靠內部 ID 判定。
+        const cardKey = c => JSON.stringify([c.name.trim(), c.format, c.value]);
+        $('merge').onclick = () => {
+            if (!pending) return;
+            const cards = [...state.cards], keys = new Set(cards.map(cardKey)), ids = new Set(cards.map(c => c.id));
+            let added = 0;
+            for (const c of pending.cards) {
+                const key = cardKey(c);
+                if (keys.has(key)) continue;
+                let id = c.id;
+                while (ids.has(id)) id = uid();
+                keys.add(key); ids.add(id); cards.push({ ...c, id }); added++;
+            }
+            const restoredCarrier = !state.carrier && !!pending.carrier;
+            const skipped = pending.cards.length - added;
+            const next = { carrier: state.carrier || pending.carrier, cards };
+            if (persist(next, 'restore-status')) {
+                $('restore').close();
+                status('backup-status', `合併完成：新增 ${added} 張，略過 ${skipped} 張重複卡片。` +
+                    (restoredCarrier ? ' 已還原手機載具。' : ''));
+            }
+        };
+        $('replace').onclick = () => {
+            if (!pending || !confirm('確定完整取代？目前的手機載具與會員卡會被備份內容覆蓋。')) return;
+            if (persist(pending, 'restore-status')) {
+                $('restore').close();
+                status('backup-status', `還原完成：${state.carrier ? '含手機載具' : '無手機載具'}、${state.cards.length} 張會員卡。`);
+            }
+        };
+
+        let installEvent = null, installedHere = false;
+        const appMode = matchMedia('(display-mode: standalone)');
+        function setGuide(open) {
+            $('guide').hidden = !open; $('install').setAttribute('aria-expanded', String(open));
+        }
+        function syncInstall() {
+            $('install').hidden = installedHere || appMode.matches || navigator.standalone === true;
+            if ($('install').hidden) setGuide(false);
+        }
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault(); installEvent = event; syncInstall();
+        });
+        window.addEventListener('appinstalled', () => { installedHere = true; installEvent = null; syncInstall(); });
+        $('install').onclick = async () => {
+            if (installEvent) {
+                const prompt = installEvent; installEvent = null; setGuide(false); $('install').disabled = true;
+                try { await prompt.prompt(); return; }
+                catch {/* 改顯示手動步驟。 */ }
+                finally { $('install').disabled = false; }
+            }
+            if ($('install').hidden) return;
+            const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            $('guide').textContent = ios ? '請用 Safari 開啟，點「分享」→「加入主畫面」→「加入」。' :
+                '請開啟瀏覽器選單（⋮），選擇「加到主畫面」或「安裝應用程式」。';
+            setGuide($('guide').hidden);
+        };
+        if (appMode.addEventListener) appMode.addEventListener('change', syncInstall);
+        else appMode.addListener?.(syncInstall);
+        window.addEventListener('pageshow', syncInstall);
+        syncInstall(); refresh();
+    </script>
+</body>
+
+</html>
