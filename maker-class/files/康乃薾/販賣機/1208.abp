@@ -1,0 +1,500 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<cb:CODEBLOCKS xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://education.mit.edu/openblocks/ns http://education.mit.edu/openblocks/codeblocks.xsd" xmlns:cb="http://education.mit.edu/openblocks/ns">
+<Pages collapsible-pages="yes" drawer-with-page="yes">
+<Page page-color="128 128 128" page-drawer="Main" page-infullview="yes" page-name="Main" page-width="1920">
+<PageBlocks>
+<Block genus-name="program" id="1958">
+<Location>
+<X>34</X>
+<Y>15</Y>
+</Location>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1960" connector-kind="socket" connector-type="cmd" init-type="cmd" label="setup" position-type="single"/>
+<BlockConnector con-block-id="1963" connector-kind="socket" connector-type="cmd" init-type="cmd" label="loop" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="if" id="1963">
+<Location>
+<X>140</X>
+<Y>88</Y>
+</Location>
+<BeforeBlockId>1958</BeforeBlockId>
+<AfterBlockId>1971</AfterBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1964" connector-kind="socket" connector-type="boolean" init-type="boolean" label="test" position-type="single"/>
+<BlockConnector con-block-id="1462" connector-kind="socket" connector-type="cmd" init-type="cmd" label="then" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="if" id="1971">
+<Location>
+<X>140</X>
+<Y>237</Y>
+</Location>
+<BeforeBlockId>1963</BeforeBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1978" connector-kind="socket" connector-type="boolean" init-type="boolean" label="test" position-type="single"/>
+<BlockConnector con-block-id="1463" connector-kind="socket" connector-type="cmd" init-type="cmd" label="then" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="subroutine-ref" id="1463">
+<Label>ledoff</Label>
+<Location>
+<X>205</X>
+<Y>301</Y>
+</Location>
+<BeforeBlockId>1971</BeforeBlockId>
+<AfterBlockId>1972</AfterBlockId>
+</Block>
+<Block genus-name="setter_variable_number" id="1972">
+<Location>
+<X>205</X>
+<Y>325</Y>
+</Location>
+<BeforeBlockId>1463</BeforeBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1973" connector-kind="socket" connector-type="number" init-type="number" label="variable" position-type="single"/>
+<BlockConnector con-block-id="1974" connector-kind="socket" connector-type="number" init-type="number" label="value" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="number" id="1974">
+<Label>0</Label>
+<Location>
+<X>423</X>
+<Y>352</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1972" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="variable_number" id="1973">
+<Label>coin</Label>
+<Location>
+<X>423</X>
+<Y>328</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1972" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="and" id="1978">
+<Location>
+<X>208</X>
+<Y>240</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1971" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Plug>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1460" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+<BlockConnector con-block-id="1979" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="equal" id="1979">
+<Location>
+<X>262</X>
+<Y>268</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1978" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1980" connector-kind="socket" connector-type="number" init-type="number" label="" position-type="bottom"/>
+<BlockConnector con-block-id="1981" connector-kind="socket" connector-type="number" init-type="number" label="" position-type="bottom"/>
+</Sockets>
+</Block>
+<Block genus-name="number" id="1981">
+<Location>
+<X>378</X>
+<Y>271</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1979" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="variable_number" id="1980">
+<Label>coin</Label>
+<Location>
+<X>272</X>
+<Y>271</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1979" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="equal_digital" id="1460">
+<Location>
+<X>262</X>
+<Y>240</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1978" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1954" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="bottom"/>
+<BlockConnector con-block-id="1461" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="bottom"/>
+</Sockets>
+</Block>
+<Block genus-name="digital-low" id="1461">
+<Location>
+<X>496</X>
+<Y>243</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1460" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="pin-read-digital-pullup" id="1954">
+<Location>
+<X>272</X>
+<Y>243</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1460" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Plug>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="1955" connector-kind="socket" connector-type="number" init-type="number" label="#" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="pinListDigital_D2" id="1955">
+<Location>
+<X>398</X>
+<Y>243</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1954" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="single"/>
+</Plug>
+</Block>
+<Block genus-name="subroutine-ref" id="1462">
+<Label>ledon</Label>
+<Location>
+<X>205</X>
+<Y>124</Y>
+</Location>
+<BeforeBlockId>1963</BeforeBlockId>
+<AfterBlockId>1950</AfterBlockId>
+</Block>
+<Block genus-name="subroutine-ref" id="1950">
+<Label>beep</Label>
+<Location>
+<X>205</X>
+<Y>148</Y>
+</Location>
+<BeforeBlockId>1462</BeforeBlockId>
+<AfterBlockId>1975</AfterBlockId>
+</Block>
+<Block genus-name="setter_variable_number" id="1975">
+<Location>
+<X>205</X>
+<Y>172</Y>
+</Location>
+<BeforeBlockId>1950</BeforeBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1976" connector-kind="socket" connector-type="number" init-type="number" label="variable" position-type="single"/>
+<BlockConnector con-block-id="1977" connector-kind="socket" connector-type="number" init-type="number" label="value" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="number" id="1977">
+<Location>
+<X>423</X>
+<Y>199</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1975" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="variable_number" id="1976">
+<Label>coin</Label>
+<Location>
+<X>423</X>
+<Y>175</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1975" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="equal_digital" id="1964">
+<Location>
+<X>208</X>
+<Y>91</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1963" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1967" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="bottom"/>
+<BlockConnector con-block-id="1970" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="bottom"/>
+</Sockets>
+</Block>
+<Block genus-name="digital-high" id="1970">
+<Location>
+<X>436</X>
+<Y>94</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1964" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="pin-read-digital" id="1967">
+<Location>
+<X>218</X>
+<Y>94</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1964" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Plug>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="1968" connector-kind="socket" connector-type="number" init-type="number" label="#" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="pinListDigital_D3" id="1968">
+<Location>
+<X>338</X>
+<Y>94</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1967" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="single"/>
+</Plug>
+</Block>
+<Block genus-name="setter_variable_number" id="1960">
+<Location>
+<X>141</X>
+<Y>23</Y>
+</Location>
+<BeforeBlockId>1958</BeforeBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1961" connector-kind="socket" connector-type="number" init-type="number" label="variable" position-type="single"/>
+<BlockConnector con-block-id="1962" connector-kind="socket" connector-type="number" init-type="number" label="value" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="number" id="1962">
+<Label>0</Label>
+<Location>
+<X>359</X>
+<Y>50</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1960" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="variable_number" id="1961">
+<Label>coin</Label>
+<Location>
+<X>359</X>
+<Y>26</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1960" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="subroutine" id="976">
+<Label>ledoff</Label>
+<Location>
+<X>623</X>
+<Y>304</Y>
+</Location>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="486" connector-kind="socket" connector-type="cmd" init-type="cmd" label="Commands" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="pin-write-digital" id="486">
+<Location>
+<X>740</X>
+<Y>312</Y>
+</Location>
+<BeforeBlockId>976</BeforeBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="487" connector-kind="socket" connector-type="number" init-type="number" label="#" position-type="single"/>
+<BlockConnector con-block-id="488" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="digital-low" id="488">
+<Location>
+<X>902</X>
+<Y>339</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="486" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="pinListDigital_D13" id="487">
+<Location>
+<X>902</X>
+<Y>315</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="486" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="single"/>
+</Plug>
+</Block>
+<Block genus-name="subroutine" id="491">
+<Label>ledon</Label>
+<Location>
+<X>594</X>
+<Y>214</Y>
+</Location>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="478" connector-kind="socket" connector-type="cmd" init-type="cmd" label="Commands" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="pin-write-digital" id="478">
+<Location>
+<X>705</X>
+<Y>222</Y>
+</Location>
+<BeforeBlockId>491</BeforeBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="479" connector-kind="socket" connector-type="number" init-type="number" label="#" position-type="single"/>
+<BlockConnector con-block-id="480" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="digital-high" id="480">
+<Location>
+<X>867</X>
+<Y>249</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="478" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="pinListDigital_D13" id="479">
+<Location>
+<X>867</X>
+<Y>225</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="478" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="single"/>
+</Plug>
+</Block>
+<Block genus-name="subroutine" id="1939">
+<Label>beep</Label>
+<Location>
+<X>597</X>
+<Y>10</Y>
+</Location>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="1940" connector-kind="socket" connector-type="cmd" init-type="cmd" label="Commands" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="pin-write-digital" id="1940">
+<Location>
+<X>700</X>
+<Y>18</Y>
+</Location>
+<BeforeBlockId>1939</BeforeBlockId>
+<AfterBlockId>1943</AfterBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1941" connector-kind="socket" connector-type="number" init-type="number" label="#" position-type="single"/>
+<BlockConnector con-block-id="1942" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="delay" id="1943">
+<Location>
+<X>700</X>
+<Y>72</Y>
+</Location>
+<BeforeBlockId>1940</BeforeBlockId>
+<AfterBlockId>1945</AfterBlockId>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="1944" connector-kind="socket" connector-type="number" init-type="number" label="milliseconds" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="pin-write-digital" id="1945">
+<Location>
+<X>700</X>
+<Y>102</Y>
+</Location>
+<BeforeBlockId>1943</BeforeBlockId>
+<AfterBlockId>1948</AfterBlockId>
+<Sockets num-sockets="2">
+<BlockConnector con-block-id="1946" connector-kind="socket" connector-type="number" init-type="number" label="#" position-type="single"/>
+<BlockConnector con-block-id="1947" connector-kind="socket" connector-type="boolean" init-type="boolean" label="" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="delay" id="1948">
+<Location>
+<X>700</X>
+<Y>156</Y>
+</Location>
+<BeforeBlockId>1945</BeforeBlockId>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="1949" connector-kind="socket" connector-type="number" init-type="number" label="milliseconds" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="number" id="1949">
+<Label>50</Label>
+<Location>
+<X>886</X>
+<Y>159</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1948" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="digital-low" id="1947">
+<Location>
+<X>862</X>
+<Y>129</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1945" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="pinListDigital_D12" id="1946">
+<Location>
+<X>862</X>
+<Y>105</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1945" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="single"/>
+</Plug>
+</Block>
+<Block genus-name="number" id="1944">
+<Label>50</Label>
+<Location>
+<X>886</X>
+<Y>75</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1943" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="digital-high" id="1942">
+<Location>
+<X>862</X>
+<Y>45</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1940" connector-kind="plug" connector-type="boolean" init-type="boolean" label="" position-type="mirror"/>
+</Plug>
+</Block>
+<Block genus-name="pinListDigital_D12" id="1941">
+<Location>
+<X>862</X>
+<Y>21</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1940" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="single"/>
+</Plug>
+</Block>
+<Block genus-name="delay" id="1464">
+<Location>
+<X>239</X>
+<Y>528</Y>
+</Location>
+<Sockets num-sockets="1">
+<BlockConnector con-block-id="1465" connector-kind="socket" connector-type="number" init-type="number" label="milliseconds" position-type="single"/>
+</Sockets>
+</Block>
+<Block genus-name="number" id="1465">
+<Label>1000</Label>
+<Location>
+<X>425</X>
+<Y>531</Y>
+</Location>
+<Plug>
+<BlockConnector con-block-id="1464" connector-kind="plug" connector-type="number" init-type="number" label="" position-type="mirror"/>
+</Plug>
+</Block>
+</PageBlocks>
+</Page>
+</Pages>
+</cb:CODEBLOCKS>
