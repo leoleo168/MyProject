@@ -176,6 +176,10 @@
     padding:0 12px; min-height:44px; font-size:12.5px; font-weight:800;
     font-family:inherit; display:none; color:#ffb3ab; }
   #cancelBtn.armed { background:#c22e2e; border-color:#ff8a7a; color:#fff; }
+  /* car radio: cycles off / Lo-fi / City Pop / jazz / synthwave */
+  #radioBtn { right:10px; top:calc(270px + env(safe-area-inset-top,0px)); width:auto;
+    padding:0 12px; font-size:12.5px; font-weight:800; font-family:inherit; }
+  #radioBtn.off { opacity:.55; }
 
   /* Uber-style order board: bottom sheet of order cards shown while
      the vehicle is empty (manual dispatch). Non-modal — WASD still
@@ -528,6 +532,7 @@
 <button class="iconBtn" id="garageBtn" aria-label="打開車庫買車換車">車庫</button>
 <button class="iconBtn" id="autoBtn" aria-label="切換自動接單">接單：手動</button>
 <button class="iconBtn" id="cancelBtn" aria-label="放棄目前訂單">✕ 放棄訂單</button>
+<button class="iconBtn" id="radioBtn" aria-label="切換車內電台">📻 Lo-fi</button>
 <div class="hud plate" id="driftPop"><div class="dTitle">甩尾！</div><div class="dScore" id="driftScore"></div></div>
 
 <div class="hud" id="speedo" aria-hidden="true">
@@ -582,7 +587,7 @@
 </div>
 <button id="rescueBtn">🆘 道路救援：免費送 8L 油</button>
 <button id="oilBtn">🛢️ 倒入備用油 +10L</button>
-<div class="hud plate" id="hint"><b>WASD</b> 移動/開車　<b>F</b> 上下車　<b>E</b> 加油/買東西　<b>O</b> 訂單　<b>X</b> 放棄訂單　<b>滑鼠</b>轉鏡頭　<b>S</b> 煞車/倒車　<b>空白鍵</b>甩尾　<b>B</b> 買車　<b>C</b> 視角　<b>Esc</b> 放開滑鼠</div>
+<div class="hud plate" id="hint"><b>WASD</b> 移動/開車　<b>F</b> 上下車　<b>E</b> 加油/買東西　<b>O</b> 訂單　<b>X</b> 放棄訂單　<b>滑鼠</b>轉鏡頭　<b>S</b> 煞車/倒車　<b>空白鍵</b>甩尾　<b>B</b> 買車　<b>C</b> 視角　<b>R</b> 電台　<b>Esc</b> 放開滑鼠</div>
 
 <div id="touchUI">
   <div class="tbtn" id="joyBase"><div id="joyKnob"></div></div>
@@ -625,6 +630,10 @@
       <h2>🌦️ 天氣與日夜</h2>
       <p>城市有<b>清晨、白天、黃昏、夜晚</b>循環，天氣也會在<b>晴天、陰天、雨天</b>之間變化，左上角會顯示時間和天氣。夜晚路燈和車燈會亮起來，大燈照亮前方路面。</p>
       <p><b>雨天</b>路面濕滑：抓地力下降、煞車距離變長，開慢一點、提早煞車；客人體諒雨天辛苦，小費會略高一點。</p>
+    </div>
+    <div class="helpSec">
+      <h2>📻 車內電台</h2>
+      <p>按 <b>R</b> 或右側電台鈕切台：<b>Lo-fi、City Pop、爵士、合成波</b>四台輪播，再按一次關閉，切台會有轉台雜訊聲。音樂是程式即時合成的，每台的和弦、貝斯、鼓點和旋律都不會完全重複。<b>Shift+R</b> 調電台音量（和引擎聲分開）；下車後音量會變小，上車恢復，台別和音量會自動存檔。</p>
     </div>
     <div class="helpSec">
       <h2>⛽ 加油與商店</h2>
@@ -4111,6 +4120,7 @@ function initAudio(){
     var bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=950;bp.Q.value=2.2;
     skidGain=AC.createGain();skidGain.gain.value=0;
     noise.connect(bp);bp.connect(skidGain);skidGain.connect(AC.destination);
+    initRadioNodes();
   }catch(e){AC=null;engNodes=null;}
 }
 function engineProfile(car){
@@ -4308,7 +4318,402 @@ document.getElementById('soundBtn').addEventListener('click',function(){
   muted=!muted;initAudio();
   document.getElementById('soundWaves').style.opacity=muted?0.15:1;
   if(engineGain&&AC)engineGain.gain.setTargetAtTime(0,AC.currentTime,0.03);
+  if(radioGain&&AC&&muted)radioGain.gain.setTargetAtTime(0,AC.currentTime,0.03);
+  radio.lastTarget=-1; // updateRadio re-applies the level next frame
 });
+
+/* ---------- synthesized car radio ----------
+   Four procedural stations (Lo-fi / City Pop / jazz / synthwave),
+   generated live with WebAudio like the engine sound: a lookahead
+   scheduler walks 16th-note steps (triplet 8ths for jazz) over a
+   4-bar chord progression picked from a per-station pool, with
+   generated bass, drums, chord voicings and a random-walk melody,
+   so it never loops identically. R / the HUD button cycles
+   off -> Lo-fi -> City Pop -> jazz -> synthwave with a burst of
+   tuning static; Shift+R cycles the radio volume, which is a
+   separate gain from the engine and is ducked on foot (the radio
+   lives in the car), in panels, and silenced by the mute button.
+   Station + volume persist in the save. The scheduler only runs
+   while the radio is actually audible, and the context is only
+   created from user gestures via initAudio. */
+var CHORD_TONES={
+  maj7:[0,4,7,11],maj9:[0,4,7,11,14],m7:[0,3,7,10],
+  m9:[0,3,7,10,14],dom7:[0,4,7,10],dom13:[0,4,7,10,14],
+  maj:[0,4,7],min:[0,3,7]
+};
+var RADIO_STATIONS=[
+  {name:'關',btn:'📻 電台：關'},
+  {name:'Lo-fi',btn:'📻 Lo-fi',freq:'98.1',title:'午夜 Lo-fi',
+   bpm:72,steps:16,swing:0.55,progs:[
+    [[53,'maj9'],[52,'m7'],[50,'m9'],[48,'maj9']],
+    [[50,'m9'],[55,'dom13'],[48,'maj9'],[45,'m7']],
+    [[45,'m9'],[50,'m9'],[43,'dom13'],[48,'maj9']]]},
+  {name:'City Pop',btn:'📻 City Pop',freq:'101.7',title:'黃昏 City Pop',
+   bpm:104,steps:16,swing:0.12,progs:[
+    [[48,'maj9'],[45,'m9'],[50,'m9'],[43,'dom13']],
+    [[46,'maj9'],[48,'maj9'],[50,'m9'],[52,'m7']],
+    [[43,'m9'],[48,'dom13'],[53,'maj9'],[50,'m9']]]},
+  {name:'爵士',btn:'📻 爵士',freq:'92.3',title:'爵士酒吧',
+   bpm:132,steps:12,swing:0,progs:[
+    [[50,'m7'],[43,'dom7'],[48,'maj7'],[45,'m7']],
+    [[45,'m7'],[50,'dom7'],[43,'maj7'],[40,'m7']],
+    [[52,'m7'],[45,'dom7'],[50,'maj7'],[47,'m7']]]},
+  {name:'合成波',btn:'📻 合成波',freq:'106.9',title:'霓虹合成波',
+   bpm:108,steps:16,swing:0,progs:[
+    [[45,'min'],[41,'maj'],[48,'maj'],[43,'maj']],
+    [[50,'min'],[46,'maj'],[41,'maj'],[48,'maj']],
+    [[40,'min'],[48,'maj'],[43,'maj'],[50,'maj']]]}
+];
+var radio={station:1,vol:0.75,step:0,bar:0,nextTime:0,timer:null,
+  prog:null,lastProg:-1,mel:72,lastTarget:-1};
+var radioGain=null,radioBus=null,radioDelayIn=null,radioVerbIn=null,
+    radioDelayNode=null,vinylGain=null;
+function mf(m){return 440*Math.pow(2,(m-69)/12);}
+function initRadioNodes(){
+  radioGain=AC.createGain();radioGain.gain.value=0;
+  radioGain.connect(AC.destination);
+  var comp=AC.createDynamicsCompressor();
+  comp.threshold.value=-18;comp.ratio.value=4;
+  comp.attack.value=0.004;comp.release.value=0.18;
+  comp.connect(radioGain);
+  radioBus=AC.createGain();radioBus.gain.value=1;
+  radioBus.connect(comp);
+  /* dotted-8th feedback delay, retimed per station */
+  radioDelayIn=AC.createGain();radioDelayIn.gain.value=1;
+  radioDelayNode=AC.createDelay(1.2);radioDelayNode.delayTime.value=0.4;
+  var dFilter=AC.createBiquadFilter();dFilter.type='lowpass';
+  dFilter.frequency.value=2600;
+  var dBack=AC.createGain();dBack.gain.value=0.34;
+  var dWet=AC.createGain();dWet.gain.value=0.5;
+  radioDelayIn.connect(radioDelayNode);
+  radioDelayNode.connect(dFilter);dFilter.connect(dBack);
+  dBack.connect(radioDelayNode);
+  radioDelayNode.connect(dWet);dWet.connect(radioBus);
+  /* generated-impulse reverb */
+  radioVerbIn=AC.createGain();radioVerbIn.gain.value=1;
+  var verb=AC.createConvolver();
+  var vLen=Math.floor(AC.sampleRate*1.7);
+  var vBuf=AC.createBuffer(2,vLen,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){
+    var vd=vBuf.getChannelData(ch);
+    for(var vi=0;vi<vLen;vi++)
+      vd[vi]=(Math.random()*2-1)*Math.pow(1-vi/vLen,2.6);
+  }
+  verb.buffer=vBuf;
+  var vWet=AC.createGain();vWet.gain.value=0.55;
+  radioVerbIn.connect(verb);verb.connect(vWet);vWet.connect(radioBus);
+  /* lo-fi vinyl surface noise, level set in updateRadio */
+  var vFilter=AC.createBiquadFilter();vFilter.type='lowpass';
+  vFilter.frequency.value=3400;
+  vinylGain=AC.createGain();vinylGain.gain.value=0;
+  makeNoiseSource().connect(vFilter);
+  vFilter.connect(vinylGain);vinylGain.connect(radioBus);
+  retimeRadioDelay();
+}
+function retimeRadioDelay(){
+  if(!radioDelayNode||radio.station===0)return;
+  var st=RADIO_STATIONS[radio.station];
+  radioDelayNode.delayTime.setTargetAtTime(
+    60/st.bpm*0.75,AC.currentTime,0.05);
+}
+/* one enveloped oscillator note into the radio bus, with optional
+   delay / reverb sends (0..1) */
+function rTone(type,midi,t,vol,dur,attack,cutoff,detune,dSend,vSend){
+  var o=AC.createOscillator();o.type=type;
+  o.frequency.value=mf(midi);
+  if(detune)o.detune.value=detune;
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+(attack||0.005));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  var head=o;
+  if(cutoff){
+    var f=AC.createBiquadFilter();f.type='lowpass';
+    f.frequency.value=cutoff;f.Q.value=0.4;
+    o.connect(f);head=f;
+  }
+  head.connect(g);g.connect(radioBus);
+  if(dSend){var dg=AC.createGain();dg.gain.value=dSend;
+    g.connect(dg);dg.connect(radioDelayIn);}
+  if(vSend){var vg=AC.createGain();vg.gain.value=vSend;
+    g.connect(vg);vg.connect(radioVerbIn);}
+  o.start(t);o.stop(t+dur+0.05);
+}
+function rNoise(t,vol,dur,type,freq,q,attack,vSend){
+  var src=AC.createBufferSource();src.buffer=noiseBufShared;
+  var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;
+  f.Q.value=q||0.8;
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+(attack||0.002));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f);f.connect(g);g.connect(radioBus);
+  if(vSend){var vg=AC.createGain();vg.gain.value=vSend;
+    g.connect(vg);vg.connect(radioVerbIn);}
+  src.start(t,Math.random()*0.6);src.stop(t+dur+0.05);
+}
+function rKick(t,vol){
+  var o=AC.createOscillator();o.type='sine';
+  o.frequency.setValueAtTime(155,t);
+  o.frequency.exponentialRampToValueAtTime(43,t+0.11);
+  var g=AC.createGain();
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+  o.connect(g);g.connect(radioBus);
+  o.start(t);o.stop(t+0.3);
+}
+function rSnare(t,vol,verb){
+  rNoise(t,vol,0.16,'bandpass',1900,0.8,0.002,verb||0);
+  rTone('triangle',55,t,vol*0.45,0.09,0.002,0,0,0,verb||0);
+}
+function rHat(t,vol,open){
+  rNoise(t,vol,open?0.34:0.05,'highpass',7600,0.7);
+}
+function rBass(midi,t,vol,dur,bright){
+  rTone('sine',midi,t,vol,dur,0.006,900,0,0,0);
+  rTone(bright?'sawtooth':'triangle',midi,t,vol*(bright?0.4:0.55),
+    dur*0.9,0.004,bright?750:1100,0,0,0);
+}
+/* rootless chord voicing (3rd up) on electric piano / piano */
+function rChord(chord,t,vol,dur,cutoff,detuneAmt){
+  var tones=CHORD_TONES[chord[1]];
+  for(var i=1;i<tones.length&&i<=4;i++){
+    var m=chord[0]+12+tones[i];
+    var det=detuneAmt?(Math.random()*2-1)*detuneAmt:0;
+    rTone('triangle',m,t,vol,dur,0.008,cutoff,det,0,0.12);
+    rTone('sine',m+12,t,vol*0.35,dur*0.7,0.006,cutoff,det,0,0);
+  }
+}
+/* random-walk melody snapped to the chord's scale pool */
+function rMelody(chord,t,vol,dur,kind){
+  var minor=chord[1]==='m7'||chord[1]==='m9'||chord[1]==='min';
+  var scale=minor?[0,3,5,7,10,12,14,15,17,19,22,24]
+                 :[0,2,4,7,9,11,12,14,16,19,21,23,24];
+  var base=chord[0]+12;
+  var steps=[-4,-2,-1,-1,0,1,1,2,3,5];
+  /* mean-reverting walk, kept in a singable 64..84 window */
+  var target=radio.mel+steps[Math.floor(Math.random()*steps.length)]
+    +(74-radio.mel)*0.14;
+  var best=72,bd=1e9;
+  scale.forEach(function(iv){
+    [base+iv,base+iv+12].forEach(function(m){
+      if(m<64||m>84)return;
+      var d=Math.abs(m-target);
+      if(d<bd){bd=d;best=m;}
+    });
+  });
+  radio.mel=best;
+  if(kind==='vibes'){ /* lo-fi: sine + octave shimmer */
+    rTone('sine',best,t,vol,dur,0.01,0,(Math.random()*2-1)*6,0.3,0.35);
+    rTone('sine',best+12,t,vol*0.3,dur*0.6,0.01,0,0,0.2,0.2);
+  }else if(kind==='lead'){ /* city pop: bright synth lead */
+    rTone('sawtooth',best,t,vol,dur,0.012,4200,5,0.4,0.25);
+    rTone('square',best,t,vol*0.5,dur,0.012,3000,-6,0.3,0.15);
+  }else if(kind==='piano'){ /* jazz improv line */
+    rTone('triangle',best,t,vol,dur,0.005,3200,0,0.08,0.3);
+    rTone('sine',best+12,t,vol*0.25,dur*0.5,0.005,0,0,0,0.15);
+  }else{ /* synthwave long lead */
+    rTone('sawtooth',best,t,vol,dur,0.06,2600,9,0.35,0.55);
+    rTone('sawtooth',best,t,vol,dur,0.06,2600,-9,0.35,0.55);
+  }
+}
+function schedLofi(step,t,chord,bar){
+  var fill=bar%4===3;
+  if(step===0||step===10)rKick(t,0.42);
+  if(step===7&&Math.random()<0.35)rKick(t,0.2);
+  if(fill&&step===14)rKick(t,0.3);
+  if(step===4||step===12)rSnare(t,0.2,0.15);
+  if(step%2===0)rHat(t,step%4===2?0.055:0.035,false);
+  if(step===0)rBass(chord[0],t,0.3,0.85,false);
+  if(step===10)rBass(chord[0]+(Math.random()<0.5?7:12),t,0.2,0.4,false);
+  if(step===0)rChord(chord,t,0.062,1.7,2100,7);
+  if(step===7||step===11){
+    if(Math.random()<0.55)rChord(chord,t,0.045,0.9,1900,7);
+  }
+  if(step%2===0&&Math.random()<(fill?0.16:0.27))
+    rMelody(chord,t,0.13,1.25,'vibes');
+  if(Math.random()<0.1) /* vinyl crackle pop */
+    rNoise(t,0.012+Math.random()*0.028,0.02,'highpass',3200,0.7);
+}
+function schedCityPop(step,t,chord,bar){
+  var fill=bar%4===3;
+  if(step===0||step===8)rKick(t,0.46);
+  if(step===7&&Math.random()<0.4)rKick(t,0.26);
+  if(step===4||step===12){
+    rSnare(t,0.24,0.3);
+    rNoise(t,0.1,0.12,'bandpass',1250,1.4,0.004,0.35); // clap layer
+  }
+  if(fill&&step>=12&&step%2===0)rSnare(t,0.13,0.2);
+  rHat(t,step%4===2?0.09:(step%2?0.04:0.055),step===14);
+  var bassLine=[0,null,0,12,null,0,7,null,0,null,12,0,null,7,10,null];
+  if(bassLine[step]!==null&&bassLine[step]!==undefined)
+    rBass(chord[0]+bassLine[step],t,0.26,0.22,true);
+  if(step===0)rChord(chord,t,0.055,0.8,5400,0);
+  if(step%4===2)rChord(chord,t,0.05,0.32,5400,0); // offbeat chops
+  var melP=step%2===0?0.46:0.16;
+  if(Math.random()<(fill?melP*0.5:melP))
+    rMelody(chord,t,0.1,0.42,'lead');
+}
+function schedJazz(step,t,chord,nextChord,bar){
+  /* 12 triplet-8th steps: beats at 0/3/6/9, skip notes between */
+  if(step%3===0)rNoise(t,0.11,0.5,'highpass',6300,0.7,0.002,0.2);
+  else if(step%3===2)rNoise(t,0.05,0.32,'highpass',6300,0.7,0.002,0.15);
+  if(step===3||step===9){
+    rNoise(t,0.085,0.44,'lowpass',2400,0.6,0.09,0.2); // brush swish
+    rHat(t,0.05,false); // hi-hat foot chick
+  }
+  if(step===0||step===6)rKick(t,0.11); // feathered
+  if(step%3===0){ /* walking bass: root, chord tone, scale, approach */
+    var tones=CHORD_TONES[chord[1]];
+    var beat=step/3,note;
+    if(beat===0)note=chord[0];
+    else if(beat===1)note=chord[0]+tones[1+Math.floor(Math.random()*2)];
+    else if(beat===2)note=chord[0]+(Math.random()<0.5?7:9);
+    else note=nextChord[0]+(Math.random()<0.5?-1:1);
+    while(note>56)note-=12;
+    while(note<38)note+=12;
+    rBass(note,t,0.3,0.4,false);
+  }
+  if(step%3===2&&Math.random()<0.55) /* comping stabs */
+    rChord(chord,t,0.06,0.5,3800,0);
+  if(step===0&&Math.random()<0.3)rChord(chord,t,0.05,0.7,3800,0);
+  if(Math.random()<(bar%4===3?0.3:0.44))
+    rMelody(chord,t,0.14,0.5,'piano');
+}
+function schedSynth(step,t,chord,bar,barDur){
+  if(step%4===0)rKick(t,0.5);
+  if(step===4||step===12)rSnare(t,0.3,0.7); // big gated-ish snare
+  if(step%4===2)rHat(t,0.085,true);
+  else if(step%2===0)rHat(t,0.04,false);
+  if(step%2===0) /* driving octave bass */
+    rBass(chord[0]+((step/2)%2?12:0),t,0.27,0.24,true);
+  if(step===0){ /* detuned pad for the whole bar */
+    var tones=CHORD_TONES[chord[1]];
+    var voicing=[0,tones[1],7,12];
+    voicing.forEach(function(iv){
+      rTone('sawtooth',chord[0]+12+iv,t,0.034,barDur+0.25,0.5,1350,8,0,0.4);
+      rTone('sawtooth',chord[0]+12+iv,t,0.034,barDur+0.25,0.5,1350,-8,0,0.4);
+    });
+  }
+  var tones2=CHORD_TONES[chord[1]];
+  var arpPool=[0,tones2[1],7,12,12+tones2[1],19,24];
+  var arpIdx=[0,1,2,3,4,3,2,1,0,1,2,3,4,5,4,3][step];
+  rTone('square',chord[0]+24+arpPool[arpIdx],t,0.062,0.17,0.004,3600,0,0.55,0.15);
+  if((step===0||step===8)&&Math.random()<0.42)
+    rMelody(chord,t,0.062,1.7,'synth');
+}
+function radioStepDur(){
+  var st=RADIO_STATIONS[radio.station];
+  return 60/st.bpm/(st.steps/4);
+}
+function scheduleRadioStep(step,bar,t){
+  var st=RADIO_STATIONS[radio.station];
+  if(step===0&&(bar%4===0||!radio.prog)){
+    var idx;
+    do{idx=Math.floor(Math.random()*st.progs.length);}
+    while(st.progs.length>1&&idx===radio.lastProg);
+    radio.lastProg=idx;radio.prog=st.progs[idx];
+  }
+  var chord=radio.prog[bar%4];
+  var nextChord=radio.prog[(bar+1)%4];
+  var tt=t;
+  if(st.swing&&step%4===2)tt+=st.swing*radioStepDur();
+  if(radio.station===1)schedLofi(step,tt,chord,bar);
+  else if(radio.station===2)schedCityPop(step,tt,chord,bar);
+  else if(radio.station===3)schedJazz(step,tt,chord,nextChord,bar);
+  else if(radio.station===4)
+    schedSynth(step,tt,chord,bar,radioStepDur()*st.steps);
+}
+function radioTick(){
+  if(!AC||radio.station===0)return;
+  var st=RADIO_STATIONS[radio.station];
+  while(radio.nextTime<AC.currentTime+0.16){
+    scheduleRadioStep(radio.step,radio.bar,radio.nextTime);
+    radio.nextTime+=radioStepDur();
+    radio.step++;
+    if(radio.step>=st.steps){radio.step=0;radio.bar++;}
+  }
+}
+/* per-frame: level by context (in car / on foot / panel / muted)
+   and scheduler run/stop. Cheap: automation only on change. */
+function updateRadio(){
+  if(!AC||!radioGain)return;
+  var audible=radio.station>0&&!muted&&G.started;
+  var factor=0;
+  if(audible){
+    if(G.garageOpen||G.panelOpen)factor=0.45;
+    else if(G.mode==='drive')factor=isBike()?0.45:1;
+    else factor=0.12; /* on foot: faint, from the car */
+  }
+  var target=0.55*radio.vol*factor;
+  if(Math.abs(target-radio.lastTarget)>0.004){
+    radio.lastTarget=target;
+    radioGain.gain.setTargetAtTime(target,AC.currentTime,0.22);
+    if(vinylGain)vinylGain.gain.setTargetAtTime(
+      audible&&radio.station===1?0.013:0,AC.currentTime,0.3);
+  }
+  if(audible&&!radio.timer){
+    radio.step=0;radio.bar=0;radio.prog=null;
+    radio.nextTime=AC.currentTime+0.08;
+    radio.timer=setInterval(radioTick,40);
+    radioTick();
+  }else if(!audible&&radio.timer){
+    clearInterval(radio.timer);radio.timer=null;
+  }
+}
+/* tuning static burst, straight to the destination so it is heard
+   even while the music gain is ducked / not started yet */
+function radioStatic(){
+  if(!AC||muted)return;
+  var t=AC.currentTime;
+  var src=AC.createBufferSource();src.buffer=noiseBufShared;src.loop=true;
+  var f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=0.9;
+  f.frequency.setValueAtTime(420,t);
+  f.frequency.exponentialRampToValueAtTime(2600,t+0.16);
+  f.frequency.exponentialRampToValueAtTime(900,t+0.34);
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.16*radio.vol+0.03,t+0.05);
+  g.gain.setValueAtTime(0.16*radio.vol+0.03,t+0.2);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.38);
+  src.connect(f);f.connect(g);g.connect(AC.destination);
+  src.start(t,Math.random()*0.5);src.stop(t+0.42);
+}
+function refreshRadioUI(){
+  var btn=document.getElementById('radioBtn');
+  if(!btn)return;
+  btn.textContent=RADIO_STATIONS[radio.station].btn;
+  btn.classList.toggle('off',radio.station===0);
+}
+function cycleRadio(){
+  initAudio();
+  radio.station=(radio.station+1)%RADIO_STATIONS.length;
+  refreshRadioUI();
+  radioStatic();
+  retimeRadioDelay();
+  /* restart the new station from a fresh bar, just after the static */
+  radio.step=0;radio.bar=0;radio.prog=null;radio.lastProg=-1;
+  radio.mel=72;
+  if(AC)radio.nextTime=AC.currentTime+0.34;
+  var st=RADIO_STATIONS[radio.station];
+  toast(radio.station===0?'📻 電台關閉':
+    '📻 '+st.freq+' '+st.title,2000);
+  saveGame();
+}
+function cycleRadioVol(){
+  initAudio();
+  var levels=[0.35,0.55,0.75,1];
+  var cur=0,bd=1e9;
+  levels.forEach(function(v,i){
+    var d=Math.abs(v-radio.vol);if(d<bd){bd=d;cur=i;}
+  });
+  radio.vol=levels[(cur+1)%levels.length];
+  radio.lastTarget=-1;
+  toast('📻 電台音量 '+Math.round(radio.vol*100)+'%',1500);
+  saveGame();
+}
+document.getElementById('radioBtn').addEventListener('click',cycleRadio);
+refreshRadioUI();
 
 /* ---------- input ---------- */
 var keys={},joy={x:0,y:0,active:false},touchBtn={left:false,right:false,gas:false,brake:false,drift:false};
@@ -4342,6 +4747,7 @@ window.addEventListener('keydown',function(e){
   else if(k==='escape'&&G.garageOpen)closeGarage();
   else if(k==='escape'&&G.ordersOpen)hideOrdersPanel(true,true);
   if(k==='c')cycleCam();
+  if(k==='r'){if(e.shiftKey)cycleRadioVol();else cycleRadio();}
   if(k==='h'&&G.mode==='drive')sfx.horn();
 });
 window.addEventListener('keyup',function(e){
@@ -4494,7 +4900,8 @@ function saveGame(){
       v:5,money:G.money,owned:G.owned,carIdx:G.carIdx,autoOrder:G.autoOrder,
       fuel:Math.round(G.fuel*10)/10,fuelStore:G.fuelStore,
       coffeeLeft:Math.round(G.coffeeLeft),onigiriLeft:Math.round(G.onigiriLeft),
-      freshTrips:G.freshTrips,oilCan:G.oilCan,savedAt:Date.now()
+      freshTrips:G.freshTrips,oilCan:G.oilCan,
+      radioStation:radio.station,radioVol:radio.vol,savedAt:Date.now()
     }));
   }catch(e){/* storage unavailable: keep playing without saving */}
 }
@@ -4547,6 +4954,11 @@ function loadGame(){
   if(typeof data.freshTrips==='number'&&isFinite(data.freshTrips))
     G.freshTrips=clamp(Math.floor(data.freshTrips),0,6);
   G.oilCan=(data.oilCan===1)?1:0;
+  if(typeof data.radioStation==='number'&&isFinite(data.radioStation))
+    radio.station=clamp(Math.floor(data.radioStation),0,4);
+  if(typeof data.radioVol==='number'&&isFinite(data.radioVol))
+    radio.vol=clamp(data.radioVol,0.1,1);
+  refreshRadioUI();
   G.lowFuelWarned=fuelWarnLevel();
   hadSave=G.money>0||G.carIdx!==0||
     G.owned.some(function(o,i){return o&&i!==0&&i!==BIKE_START;})||
@@ -7374,6 +7786,7 @@ function frame(now){
   try{
     /* day/night + weather: time only flows while playing (menus
        pause it, like the shop timers); rain still renders */
+    updateRadio();
     updateEnvironment((G.garageOpen||G.panelOpen)?0:dt,
       G.mode==='drive'?{x:G.tx,z:G.tz}:{x:G.px,z:G.pz},
       G.started&&!G.garageOpen&&!G.panelOpen);
