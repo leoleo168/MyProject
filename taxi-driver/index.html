@@ -37,6 +37,8 @@
   #effectsInfo { font-size:11.5px; font-weight:700; color:#9fe8ff; margin-top:4px; line-height:1.5; display:none; }
   #carInfo { font-size:12px; font-weight:700; color:#ffe27a; margin-top:3px; }
   #zoneInfo { font-size:12px; font-weight:700; color:#9fe8a8; margin-top:2px; }
+  #envInfo { font-size:12px; font-weight:700; color:#bfe3ff; margin-top:2px;
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
   #nextGoal { font-size:11.5px; opacity:.88; margin-top:1px; font-variant-numeric:tabular-nums; }
   #goalBar { height:5px; border-radius:3px; background:rgba(255,255,255,.2); overflow:hidden; margin-top:3px; }
   #goalFill { height:100%; width:0%; background:#ffc81f; border-radius:3px; transition:width .4s; }
@@ -117,31 +119,31 @@
   /* small and translucent — a reminder, not a billboard. The
      button box stays tall (52px) as the touch target; only the
      pill drawn inside it (::before) is compact. */
-  #interactLabel { position:fixed; z-index:12; left:0; top:0; display:none;
+  .interactLabel { position:fixed; z-index:12; left:0; top:0; display:none;
     align-items:center; gap:6px; min-height:52px; padding:9px 15px 9px 11px;
     border:none; border-radius:999px; cursor:pointer;
     background:transparent; color:rgba(255,255,255,.94);
     font-size:13.5px; font-weight:800; font-family:inherit;
     letter-spacing:.5px; white-space:nowrap; will-change:transform; }
-  #interactLabel.show { display:flex; }
-  #interactLabel::before { content:''; position:absolute; inset:8px 4px;
+  .interactLabel.show { display:flex; }
+  .interactLabel::before { content:''; position:absolute; inset:8px 4px;
     border:1px solid rgba(255,255,255,.45); border-radius:999px;
     background:rgba(16,22,30,.48);
     box-shadow:0 3px 10px rgba(0,0,0,.28); }
-  #interactLabel::after { content:''; position:absolute; left:50%; bottom:3px;
+  .interactLabel::after { content:''; position:absolute; left:50%; bottom:3px;
     width:9px; height:9px; transform:translateX(-50%) rotate(45deg);
     background:rgba(16,22,30,.48);
     border-right:1px solid rgba(255,255,255,.45);
     border-bottom:1px solid rgba(255,255,255,.45); }
-  #interactKey, #interactText { position:relative; }
-  #interactKey { display:grid; place-items:center; width:24px; height:24px;
+  .interactKey, .interactText { position:relative; }
+  .interactKey { display:grid; place-items:center; width:24px; height:24px;
     border-radius:50%; background:rgba(255,200,31,.88); color:#26200a;
     font-size:13px; font-weight:900;
     box-shadow:inset 0 -2px 0 rgba(0,0,0,.22);
     animation:keyPulse 1.6s ease-in-out infinite; }
-  body.touch #interactKey { font-size:15px; }
+  body.touch .interactKey { font-size:15px; }
   @keyframes keyPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
-  @media (prefers-reduced-motion: reduce) { #interactKey { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .interactKey { animation:none; } }
   #rescueBtn, #oilBtn { position:fixed; z-index:12; left:50%; transform:translateX(-50%);
     bottom:calc(158px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     min-height:48px; padding:10px 24px; border:none; border-radius:999px; cursor:pointer;
@@ -223,6 +225,67 @@
     #orderCards { grid-template-columns:1fr 1fr; }
     #orderPanel { max-height:56dvh; overflow:auto; }
     .orderCard .oFare { font-size:17px; }
+  }
+  /* touch: the order phone is a sheet parked ABOVE the driving
+     controls (steering top ~112px, gas pedal top ~200px), so the
+     throttle / brake / steering buttons stay fully tappable while
+     it is open and the game keeps running; the controls and the
+     floating interact labels also stack above the sheet as a
+     second line of defence. Landscape phones are short, so there
+     the sheet sits between the left steering and right pedals. */
+  body.touch #orderPanel {
+    bottom:calc(212px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-height:min(54dvh,calc(100dvh - 228px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))));
+    overflow:auto; }
+  @media (orientation:landscape) and (max-height:560px) {
+    body.touch #orderPanel { left:188px; transform:none;
+      width:calc(100vw - 376px);
+      bottom:calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      max-height:calc(100dvh - 24px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+    body.touch #orderCards { grid-template-columns:1fr; }
+  }
+  body.orders-open .tbtn { z-index:40; }
+  body.orders-open .interactLabel { z-index:40; }
+  /* touch, panel open: the sheet must not cover the speedometer
+     or the rescue / oil-can buttons either. Portrait: the sheet
+     narrows to the left of the gauge column (same min() width
+     formula as body.touch.driving #speedo) and the rescue button
+     moves into that column, stacked above the gauge; the gauge
+     and buttons also stack above the sheet as a second line of
+     defence, like the driving controls. Landscape phones: the
+     sheet already sits between steering and pedals, so instead
+     its height is capped to end below the rescue button row. */
+  body.touch.orders-open #speedo,
+  body.touch.orders-open #rescueBtn,
+  body.touch.orders-open #oilBtn { z-index:40; }
+  body.touch.orders-open #orderPanel { left:10px; right:auto;
+    transform:none;
+    width:calc(100vw - min(240px,45vw,31vh) - 30px);
+    width:calc(100vw - min(240px,45vw,31dvh) - 30px); }
+  body.touch.orders-open #orderCards {
+    grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); }
+  body.touch.orders-open #rescueBtn,
+  body.touch.orders-open #oilBtn { left:auto; right:8px;
+    transform:none; width:min(240px,45vw,31vh);
+    width:min(240px,45vw,31dvh); padding:10px 12px;
+    font-size:14.5px; line-height:1.35;
+    bottom:calc(286px + min(240px,45vw,31vh) + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    bottom:calc(286px + min(240px,45vw,31dvh) + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  body.touch.orders-open #rescueBtn:active,
+  body.touch.orders-open #oilBtn:active { transform:scale(.96); }
+  @media (orientation:landscape) and (max-height:560px) {
+    body.touch.orders-open #orderPanel { left:188px;
+      width:calc(100vw - 376px);
+      max-height:min(254px,calc(100dvh - 24px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))); }
+    body.touch.orders-open #orderCards { grid-template-columns:1fr; }
+    body.touch.orders-open #rescueBtn,
+    body.touch.orders-open #oilBtn { left:calc(50% + 84px);
+      right:auto; transform:translateX(-50%); width:auto;
+      padding:10px 24px; font-size:16px;
+      bottom:calc(274px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+    body.touch.orders-open #rescueBtn:active,
+    body.touch.orders-open #oilBtn:active {
+      transform:translateX(-50%) scale(.96); }
   }
   #driftPop { left:50%; top:22%; transform:translate(-50%,-50%) rotate(-3deg) scale(.9); padding:10px 22px;
     text-align:center; opacity:0; transition:opacity .18s, transform .18s; pointer-events:none; }
@@ -307,11 +370,15 @@
      unclickable (clicks fall through to the canvas / pointer lock).
      z-index above the floating interact label (12), which can
      project over the banner and would otherwise cover the button. */
-  #tutorialBanner { display:none; top:calc(232px + env(safe-area-inset-top,0px)); left:10px;
+  #tutorialBanner, #modeBanner { display:none; top:calc(232px + env(safe-area-inset-top,0px)); left:10px;
     z-index:13; padding:8px 10px 8px 16px; border-radius:999px;
     align-items:center; gap:12px; font-size:14px; font-weight:800; white-space:nowrap; }
-  #tutorialBanner.show { display:flex; }
-  #tutorialSkipBtn { pointer-events:auto;
+  #tutorialBanner.show, #modeBanner.show { display:flex; }
+  /* test-drive / GM banner: teal edge so it never reads as a
+     formal-progress state; the end button opts back into clicks
+     for the same reason as the tutorial skip button */
+  #modeBanner { border-color:rgba(127,224,255,.75); background:rgba(14,38,54,.85); }
+  #tutorialSkipBtn, #modeEndBtn { pointer-events:auto;
     border:1px solid rgba(255,255,255,.4); background:transparent; color:#fff;
     border-radius:999px; min-height:40px; padding:8px 14px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
   .carCard.tutorialTarget { outline:3px solid #ffd94d; outline-offset:2px; }
@@ -338,7 +405,7 @@
   .garageHead h1 { margin:0; font-size:30px; }
   .wallet { font-size:20px; font-weight:900; color:#ffd94d; font-variant-numeric:tabular-nums; }
   .garageSub { font-size:13.5px; opacity:.85; margin:4px 0 14px; line-height:1.6; }
-  #carGrid, #bikeGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr)); gap:12px; }
+  #carGrid, #vanGrid, #bikeGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr)); gap:12px; }
   .garageSec { margin:16px 0 8px; font-size:18px; font-weight:900; }
   .garageSec span { font-size:12.5px; font-weight:700; opacity:.75; margin-left:8px; }
   .carCard { border:1px solid rgba(255,255,255,.18); border-radius:16px; padding:14px 14px 12px;
@@ -360,6 +427,17 @@
   .carBtn:disabled { background:rgba(255,255,255,.16); color:rgba(255,255,255,.55); cursor:default; }
   .carBtn.owned { background:#3f7fbf; color:#fff; }
   .carBtn.currentBtn { background:#5fd35f; color:#12300f; }
+  .carBtns { margin-top:auto; display:flex; flex-direction:column; gap:8px; }
+  .carBtns .carBtn { margin-top:0; width:100%; }
+  .carTag { display:inline-block; white-space:nowrap; font-size:11px; font-weight:900; color:#9fe8ff; vertical-align:2px; }
+  .garageHeadRight { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  /* GM entry is hidden (dev only): no visible button anywhere.
+     #gmOffBtn only appears in the garage while GM is already on. */
+  #startTitle, #garageTitle { user-select:none; -webkit-user-select:none; }
+  #gmOffBtn { display:none; min-height:44px; padding:8px 16px; border-radius:999px; cursor:pointer;
+    border:1.5px solid #b79aff; background:#7a4fd0; color:#fff;
+    font-family:inherit; font-size:14px; font-weight:900; }
+  #garageModeNote { display:none; color:#9fe8ff; font-weight:800; }
   #garageCloseBtn { position:sticky; bottom:0; box-shadow:0 -8px 24px rgba(0,0,0,.45); }
 
   /* gas station / convenience store panels */
@@ -397,7 +475,7 @@
     #stats { min-width:104px; padding:6px 10px; }
     #stats .money { font-size:18px; }
     #objective { top:calc(166px + env(safe-area-inset-top,0px)); padding:6px 14px; }
-    #tutorialBanner { top:calc(346px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%);
+    #tutorialBanner, #modeBanner { top:calc(346px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%);
       font-size:12.5px; max-width:94vw; }
     #gpsArrow { top:calc(224px + env(safe-area-inset-top,0px)); width:138px; }
     #gpsCanvas { width:138px; height:92px; }
@@ -421,6 +499,7 @@
   <div class="sub" id="tripInfo">客人 0 / 6</div>
   <div id="carInfo">經典小黃</div>
   <div id="zoneInfo">📍 住宅區</div>
+  <div id="envInfo">☀️ 白天 10:00 · 晴天</div>
   <div id="fuelWrap"><div class="lbl"><span id="fuelLbl">⛽ 油量</span><span id="fuelText">40.0 / 40 L</span></div>
     <div id="fuelBar"><div id="fuelFill"></div></div></div>
   <div id="effectsInfo"></div>
@@ -469,6 +548,7 @@
 </div>
 <div class="hud plate" id="toast"></div>
 <div class="hud plate" id="tutorialBanner"><span id="tutorialBannerText"></span><button id="tutorialSkipBtn">跳過教學</button></div>
+<div class="hud plate" id="modeBanner"><span id="modeBannerText"></span><button id="modeEndBtn">結束</button></div>
 <div class="overlay" id="tutorialDoneOverlay">
   <div class="card">
     <span class="taxiBadge">🎓 教學完成</span>
@@ -487,7 +567,8 @@
   <div class="amt" id="fareAmt">+$120</div>
   <div class="detail" id="fareDetail"></div>
 </div>
-<button id="interactLabel" aria-label="互動"><span id="interactKey">F</span><span id="interactText">上車</span></button>
+<button class="interactLabel" id="interactLabel" aria-label="互動"><span class="interactKey" id="interactKey">F</span><span class="interactText" id="interactText">上車</span></button>
+<button class="interactLabel" id="interactLabel2" aria-label="互動"><span class="interactKey" id="interactKey2">F</span><span class="interactText" id="interactText2">上車</span></button>
 <button id="orderBtn">📱 看訂單</button>
 <div class="hud plate" id="orderPanel">
   <div id="orderHead">
@@ -515,7 +596,7 @@
 <div class="overlay" id="startOverlay">
   <div class="card">
     <span class="taxiBadge">TAXI</span>
-    <h1>計程車司機</h1>
+    <h1 id="startTitle">計程車司機</h1>
     <p>接客人、送到目的地，賺錢買更好的車。</p>
     <p id="saveInfo" style="font-size:13.5px;color:#ffe27a;font-weight:700"></p>
     <p id="tutorialHint" style="display:none;font-size:13.5px;color:#9fe8ff;font-weight:700">第一次玩？建議先跑教學模式，照著目標走一遍接客、買車、加油。</p>
@@ -530,14 +611,20 @@
     <h1>教學 / 說明</h1>
     <div class="helpSec">
       <h2>🚕 接單載客</h2>
-      <p>走到計程車旁按 <b>F</b> 上車，空車時會跳出<b>訂單列表</b>：看客人人數、路線和預估車資，點一張接單。也可以開<b>自動接單</b>；隨時按 <b>O</b> 開訂單手機切換自動 / 手動，面板開著時自動派單會暫停。接錯單按 <b>X</b> 兩次可放棄（取消費 $30）。</p>
+      <p>走到計程車旁按 <b>F</b> 上車，空車時會跳出<b>訂單列表</b>：看客人人數、路線和預估車資，點一張接單。也可以開<b>自動接單</b>；隨時按 <b>O</b> 開訂單手機（載客途中也能開，看目前訂單或切換自動 / 手動，從下一趟生效），面板開著時自動派單會暫停。接錯單按 <b>X</b> 兩次可放棄（取消費 $30）。</p>
       <p>看<b>上方路口提示</b>和地圖<b>青色路線</b>接客送客，跨區上高速公路。在客人旁<b>停穩</b>等他們上車；送到目的地停穩，收車資。</p>
-      <p>人越多車資越高（每多 1 人 +40%），但要坐得下：<b>雙輪車和雙人跑車只能載 1 人、迷你計程車 1–2 人、一般汽車 1–3 人</b>。一班載 6 位客人，開得穩又快，小費就多！</p>
+      <p>人越多車資越高（每多 1 人 +40%），但要坐得下：<b>雙輪車和雙人跑車只能載 1 人、迷你計程車 1–2 人、一般汽車 1–3 人</b>。訂單偶爾會出現 4–9 人的<b>大團</b>，路程通常比較遠、總價很高，要開<b>客車系列</b>（休旅車載 5 人、廂型車載 7 人、大客車載 9 人）才接得了；客車速度慢、轉彎半徑大、煞車距離長又耗油，但一趟賺大團車資。一班載 6 位客人，開得穩又快，小費就多！</p>
     </div>
     <div class="helpSec">
       <h2>🏎️ 車輛與駕駛</h2>
       <p>賺錢按 <b>B</b> 開車庫買車：汽車小費高，<b>雙輪車</b>（腳踏車→重機）轉彎靈敏又省油，客人坐後座。速度快時按住<b>空白鍵</b>加方向可以甩尾／壓車過彎（手機有甩尾鈕和車庫鈕）。</p>
       <p>住宅區、商業區、工業區之間有高速公路連接。按 <b>C</b> 切換第一人稱視角。</p>
+      <p>車輛要<b>買了才能開</b>：在車庫買下新車後就能隨時換上，買過的車都留在車庫裡。</p>
+    </div>
+    <div class="helpSec">
+      <h2>🌦️ 天氣與日夜</h2>
+      <p>城市有<b>清晨、白天、黃昏、夜晚</b>循環，天氣也會在<b>晴天、陰天、雨天</b>之間變化，左上角會顯示時間和天氣。夜晚路燈和車燈會亮起來，大燈照亮前方路面。</p>
+      <p><b>雨天</b>路面濕滑：抓地力下降、煞車距離變長，開慢一點、提早煞車；客人體諒雨天辛苦，小費會略高一點。</p>
     </div>
     <div class="helpSec">
       <h2>⛽ 加油與商店</h2>
@@ -575,13 +662,19 @@
 <div class="overlay" id="garageOverlay">
   <div class="card garageCard">
     <div class="garageHead">
-      <h1>車庫</h1>
-      <div class="wallet" id="garageMoney">$0</div>
+      <h1 id="garageTitle">車庫</h1>
+      <div class="garageHeadRight">
+        <div class="wallet" id="garageMoney">$0</div>
+        <button id="gmOffBtn">🛠️ GM：開（點此關閉）</button>
+      </div>
     </div>
     <p class="garageSub" id="garageTutNote" style="display:none;color:#ffe27a;font-weight:800">🎓 教學目標：用大富翁的小費買一台新車並換上（推薦粉紅色「迷你計程車」$3,600）。</p>
-    <p class="garageSub">用載客賺到的錢買新載具。越好的汽車跑越快、客人小費越多；<b>雙輪車</b>轉彎靈敏、超省油，客人坐在後座，但小費略少、撞擊比較痛。注意<b>載客人數</b>：人多的訂單車資高，但座位不夠就接不了。買過的載具隨時可以換回來開，錢和車會自動存檔。</p>
+    <p class="garageSub" id="garageModeNote"></p>
+    <p class="garageSub">用載客賺到的錢買新載具。還沒買的車要買了才能開。越好的汽車跑越快、客人小費越多；<b>客車</b>載客量大、能接大團訂單一趟賺很多，但速度慢、轉彎笨重又耗油；<b>雙輪車</b>轉彎靈敏、超省油，客人坐在後座，但小費略少、撞擊比較痛。注意<b>載客人數</b>：人多的訂單車資高，但座位不夠就接不了。買過的載具隨時可以換回來開，錢和車會自動存檔。</p>
     <h2 class="garageSec">🚕 汽車<span>舒適穩定，小費高</span></h2>
     <div id="carGrid"></div>
+    <h2 class="garageSec">🚌 客車系列<span>載客量大接大團，一趟賺很多；速度慢、轉彎半徑大、煞車長、耗油</span></h2>
+    <div id="vanGrid"></div>
     <h2 class="garageSec">🏍️ 雙輪車<span>轉彎靈敏、省油，客人坐後座，只能載 1 人</span></h2>
     <div id="bikeGrid"></div>
     <button class="bigBtn" id="garageCloseBtn">回到街上</button>
@@ -852,7 +945,8 @@ var THANKS=['謝謝你，開得很穩！','到了！辛苦了。','謝謝，下�
 /* ---------- cars you can buy with fare money ----------
    seats = how many passengers an order may have: two-wheelers and
    the two-seat sports car take 1, the mini taxi 1-2, regular cars
-   1-3 (fare +40% per extra passenger). Prices were rebalanced by
+   1-3, the vans at the end 5/7/9 (fare +40% per extra passenger).
+   Prices were rebalanced by
    simulation (net earnings per trip incl. tips and fuel, manual
    order-picking): first upgrades pay back in ~9-11 trips, the top
    vehicles in ~50-57, so collecting everything is a long game. */
@@ -904,7 +998,43 @@ var CARS=[
   kind:'bike', bikeStyle:3, wb:1.5, tank:16, fuelMul:0.45, comfortMul:1.15,
   hitMul:1.5, lean:0.58, wheelR:0.33, enginePitch:0.85, revTop:4.5, steerFade:0.034,
   seatY:0.92, seatZ:-0.18, passSeatY:1.02, passSeatZ:-0.82,
-  top:40, accel:24, brake:28, grip:12.5, driftGrip:2.0, steer:0.62, tipMul:1.25}
+  top:40, accel:24, brake:28, grip:12.5, driftGrip:2.0, steer:0.62, tipMul:1.25},
+ /* passenger vans (kind 'van', appended after the two-wheelers so
+    existing save indices never shift): the only vehicles that can
+    take the 4-9 person group orders. Differentiation is the trade:
+    slow top speed, lazy acceleration, small steering lock on a long
+    wheelbase (big turning radius, slow steering response), long
+    braking distance and heavy fuel use, in exchange for a whole
+    group's fare (+40% per extra passenger) in one trip and a
+    mid-level tip multiplier. Prices from the same earnings
+    simulation as the rest (manual order-picking, group orders at
+    their spawn rate): net per trip is the highest in the game, net
+    per minute sits between the comfort car and the luxury sedan
+    because trips take longer, payback ~34 / 44 / 60 trips. */
+ {name:'五人休旅車', price:13500, color:0x3d7a52, css:'#3d7a52', icon:'🚙',
+  kind:'van', style:6, seats:5,
+  desc:'高大休旅車，能載 1–5 位客人接大團訂單；車身重、加速慢、轉彎半徑大，油耗也高。',
+  wb:3.3, tank:55, fuelMul:1.35, comfortMul:1, hitMul:0.85,
+  steerRate:7.5, steerFade:0.055, camMul:1.10, enterR:4.6,
+  collOffsets:[1.7,0,-1.7], collR:1.08, trafficR:4.0,
+  enginePitch:0.82, revTop:8,
+  top:24, accel:9.5, brake:16.5, grip:7.8, driftGrip:2.7, steer:0.44, tipMul:1.1},
+ {name:'七人廂型車', price:20000, color:0xaeb8c2, css:'#aeb8c2', icon:'🚐',
+  kind:'van', style:7, seats:7,
+  desc:'七人廂型車，能載 1–7 位客人，一趟大團車資很可觀；又長又慢，煞車距離長、很耗油。',
+  wb:3.8, tank:70, fuelMul:1.6, comfortMul:1.05, hitMul:0.8,
+  steerRate:6.5, steerFade:0.06, camMul:1.22, enterR:4.9,
+  collOffsets:[2.3,0.8,-0.8,-2.4], collR:1.12, trafficR:4.5,
+  enginePitch:0.72, revTop:8,
+  top:22, accel:8, brake:14.5, grip:7.2, driftGrip:3.0, steer:0.38, tipMul:1.2},
+ {name:'九人大客車', price:28500, color:0x8c2f45, css:'#8c2f45', icon:'🚌',
+  kind:'van', style:8, seats:9,
+  desc:'九人大客車，能載 1–9 位客人，整團包車一趟賺最多；最慢最笨重，轉彎要提早打方向盤。',
+  wb:4.4, tank:90, fuelMul:1.9, comfortMul:1.1, hitMul:0.75,
+  steerRate:5.5, steerFade:0.065, camMul:1.36, enterR:5.3,
+  collOffsets:[3.0,1.5,0,-1.5,-3.0], collR:1.16, trafficR:5.1,
+  enginePitch:0.62, revTop:8,
+  top:20, accel:6.8, brake:12.5, grip:6.6, driftGrip:3.3, steer:0.37, tipMul:1.3}
 ];
 var BIKE_START=6; // index of the first two-wheeler (the free bicycle)
 CARS.forEach(function(d){ // fill in car defaults for the shared physics
@@ -921,6 +1051,11 @@ CARS.forEach(function(d){ // fill in car defaults for the shared physics
   if(d.steerFade===undefined)d.steerFade=0.045;
   if(d.seats===undefined)d.seats=(d.kind==='bike'?1:3);
   if(d.style===undefined)d.style=0;
+  if(d.steerRate===undefined)d.steerRate=(d.kind==='bike'?14:11);
+  if(d.camMul===undefined)d.camMul=(d.kind==='bike'?0.82:1);
+  if(d.enterR===undefined)d.enterR=4.2;
+  if(d.collR===undefined)d.collR=(d.kind==='bike'?0.55:1.15);
+  if(d.trafficR===undefined)d.trafficR=(d.kind==='bike'?2.7:3.6);
 });
 function seatsLabel(def){return def.seats<=1?'1 人':'1–'+def.seats+' 人';}
 /* ---------- car body shapes: one silhouette per taxi ----------
@@ -928,7 +1063,9 @@ function seatsLabel(def){return def.seats<=1?'1 人':'1–'+def.seats+' 人';}
    width, so every bought car reads differently from the side, not
    just by colour: 0 classic boxy sedan, 1 sleek liftback, 2 sporty
    hatchback with a wing, 3 long luxury limo, 4 low open-top sports
-   car, 5 tall round mini. The same table drives the garage preview
+   car, 5 tall round mini, 6 tall SUV, 7 long van, 8 longest/tallest
+   bus (rows = passenger bench rows behind the front seats, filled
+   front-1 then row by row). The same table drives the garage preview
    drawing, so the card matches the car in the game. Seat numbers
    (floor / hip / benchZ) are where poseSeated puts passengers:
    hips on the bench, feet flat on the floor inside the body. */
@@ -973,7 +1110,31 @@ var CAR_BODY=[
   body:[[1.78,.38],[1.84,.68],[1.52,1.00],[0.85,1.07],[-1.30,1.07],[-1.68,.95],
         [-1.78,.55],[-1.70,.36],[-1.40,.33],[1.40,.33]],
   cabin:[[0.88,1.04],[0.42,1.72],[-0.92,1.76],[-1.32,1.04]],
-  roof:[[0.48,1.69],[-0.98,1.73],[-1.02,1.84],[0.40,1.81]]}
+  roof:[[0.48,1.69],[-0.98,1.73],[-1.02,1.84],[0.40,1.81]]},
+ {W:2.12,belt:1.18,floor:0.34,hip:0.80,frontHip:0.80,benchZ:-1.55,frontZ:0.55,
+  dashZ:1.28,roofIn:1.94,roofTop:2.04,signZ:-0.50,wheelR:0.42,wheelZ:1.95,
+  seatScale:0.71,seat:0x5a4a3a,stripeY:0.72,doors:[1.25,0.15,-1.00,-2.10],
+  rows:[-0.45,-1.55],
+  body:[[2.82,.42],[2.86,.86],[2.62,1.12],[1.70,1.18],[-2.45,1.18],[-2.78,1.05],
+        [-2.82,.55],[-2.65,.38],[2.55,.36]],
+  cabin:[[1.62,1.15],[0.95,1.94],[-2.05,1.97],[-2.48,1.15]],
+  roof:[[1.00,1.91],[-2.10,1.94],[-2.14,2.04],[0.94,2.01]]},
+ {W:2.22,belt:1.28,floor:0.36,hip:0.84,frontHip:0.84,benchZ:-2.25,frontZ:0.95,
+  dashZ:1.68,roofIn:2.12,roofTop:2.23,signZ:-0.80,wheelR:0.44,wheelZ:2.05,
+  seatScale:0.71,seat:0x4c5a68,stripeY:0.78,doors:[1.70,0.55,-0.60,-1.75,-2.90],
+  rows:[-0.05,-1.15,-2.25],
+  body:[[2.95,.45],[3.00,1.00],[2.72,1.24],[1.95,1.30],[-3.25,1.30],[-3.52,1.12],
+        [-3.55,.55],[-3.35,.40],[2.70,.38]],
+  cabin:[[1.92,1.27],[1.35,2.12],[-3.05,2.15],[-3.32,1.27]],
+  roof:[[1.40,2.09],[-3.10,2.12],[-3.14,2.23],[1.34,2.20]]},
+ {W:2.34,belt:1.38,floor:0.40,hip:0.90,frontHip:0.90,benchZ:-2.75,frontZ:1.55,
+  dashZ:2.28,roofIn:2.38,roofTop:2.50,signZ:-1.00,wheelR:0.48,wheelZ:2.45,
+  seatScale:0.71,seat:0x6b4a5a,stripeY:0.85,doors:[2.10,0.95,-0.15,-1.25,-2.35,-3.45],
+  rows:[0.55,-0.55,-1.65,-2.75],
+  body:[[3.55,.48],[3.60,1.08],[3.28,1.34],[2.45,1.40],[-3.95,1.40],[-4.22,1.20],
+        [-4.25,.60],[-4.00,.42],[3.30,.40]],
+  cabin:[[2.35,1.35],[1.85,2.38],[-3.75,2.42],[-4.05,1.35]],
+  roof:[[1.90,2.35],[-3.80,2.39],[-3.84,2.50],[1.84,2.47]]}
 ];
 function carBodyLen(sp){
   var mn=1e9,mx=-1e9;
@@ -1126,6 +1287,25 @@ var MAT={
   roofDark:new THREE.MeshStandardMaterial({color:0x5d564e,roughness:.95}),
   doorDark:new THREE.MeshStandardMaterial({color:0x2e343a,roughness:.7})
 };
+/* shared lamp materials: the day/night system drives their
+   emissive intensity (and the streetlight glow sprites) together,
+   so every lamp in the city brightens at dusk without per-lamp
+   lights — one spotlight on the player's vehicle is the only
+   real light added at night, which keeps phones happy */
+var LAMP_GLOW_MAT=new THREE.SpriteMaterial({
+  map:canvasTex(128,128,function(g){
+    var gr=g.createRadialGradient(64,64,2,64,64,64);
+    gr.addColorStop(0,'rgba(255,230,160,0.9)');
+    gr.addColorStop(0.35,'rgba(255,210,120,0.35)');
+    gr.addColorStop(1,'rgba(255,210,120,0)');
+    g.fillStyle=gr;g.fillRect(0,0,128,128);
+  }),
+  transparent:true,opacity:0,depthWrite:false,
+  blending:THREE.AdditiveBlending});
+var VEHICLE_HL_MAT=new THREE.MeshStandardMaterial(
+  {color:0xfff6cf,emissive:0xffedb0,emissiveIntensity:.9});
+var VEHICLE_TL_MAT=new THREE.MeshStandardMaterial(
+  {color:0xc22e2e,emissive:0xa01818,emissiveIntensity:.7});
 function box(w,h,d,mat,x,y,z,parent){
   var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
@@ -1186,7 +1366,10 @@ function makeLight(x,z){
   var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,5.6,8),MAT.pole);
   pole.position.y=2.8;pole.castShadow=true;g.add(pole);
   var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),MAT.lamp);
-  bulb.position.y=5.7;g.add(bulb);scene.add(g);
+  bulb.position.y=5.7;g.add(bulb);
+  var glow=new THREE.Sprite(LAMP_GLOW_MAT);
+  glow.scale.set(3.4,3.4,1);glow.position.y=5.7;g.add(glow);
+  scene.add(g);
 }
 /* double-faced sign board: text readable (not mirrored) from both
    sides; ry is the direction the front face looks toward */
@@ -1919,22 +2102,41 @@ function buildFacility(f){
   })();
   instancedPlanes(crossX,MAT.cross);
 
-  /* highway exit signs before each interchange, both directions */
+  /* District signs: one small roadside board beside each ramp
+     mouth (住宅區 / 商業區 / 工業區), instead of the old big green
+     boards before every interchange. The board stands just past
+     the junction on the outer side of the connector avenue,
+     clear of both roadways, facing back toward the junction so
+     drivers leaving the highway read it as they turn onto the
+     ramp; it is double-faced, so it reads from the district side
+     too. */
+  var rampVia={com:{x:1,z:-92},res:{x:-79,z:55},ind:{x:83,z:50}};
   INTERCHANGES.forEach(function(ic){
-    [-27,27].forEach(function(offDeg){
-      var deg=ic.deg+offDeg;
-      var p=hwyPoint(deg,12.6);
-      var ahead=hwyPoint(deg+(offDeg<0?4:-4),12.6);
-      var faceRy=Math.atan2(p.x-ahead.x,p.z-ahead.z); // face oncoming traffic
-      var board=signBoard(districtName(ic.district)+' 出口','#1e7a46',8.4,2.3);
-      board.position.set(p.x,4.6,p.z);board.rotation.y=faceRy;scene.add(board);
-      [-3.2,3.2].forEach(function(off){
-        var px=p.x+Math.cos(faceRy)*off,pz=p.z-Math.sin(faceRy)*off;
-        if(onRoadway(px,pz,0.6))return;
-        var post=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,4.6,8),MAT.pole);
-        post.position.set(px,2.3,pz);post.castShadow=true;scene.add(post);
-      });
+    var mouth=hwyPoint(ic.deg),via=rampVia[ic.district];
+    var dx=via.x-mouth.x,dz=via.z-mouth.z;
+    var len=Math.sqrt(dx*dx+dz*dz),ux=dx/len,uz=dz/len;
+    var px=-uz,pz=ux; // perpendicular to the ramp
+    var bx=mouth.x+ux*13,bz=mouth.z+uz*13; // just past the junction
+    /* outer side of the ramp: farther from the highway centre */
+    var dPlus=Math.pow(bx+px*8.4-HWY.cx,2)+Math.pow(bz+pz*8.4-HWY.cz,2);
+    var dMinus=Math.pow(bx-px*8.4-HWY.cx,2)+Math.pow(bz-pz*8.4-HWY.cz,2);
+    var side=dPlus>dMinus?1:-1;
+    var sx=bx+px*8.4*side,sz=bz+pz*8.4*side;
+    if(onRoadway(sx,sz,1.0)){ // never plant it in a lane
+      sx=bx-px*8.4*side;sz=bz-pz*8.4*side;
+      if(onRoadway(sx,sz,1.0))return;
+    }
+    var faceRy=Math.atan2(mouth.x-sx,mouth.z-sz); // face the junction
+    var board=signBoard(districtName(ic.district),'#1e7a46',3.8,1.1);
+    board.position.set(sx,2.1,sz);board.rotation.y=faceRy;scene.add(board);
+    [-1.35,1.35].forEach(function(off){
+      var post=new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07,0.07,1.75,8),MAT.pole);
+      post.position.set(sx+Math.cos(faceRy)*off,0.87,
+        sz-Math.sin(faceRy)*off);
+      post.castShadow=true;scene.add(post);
     });
+    addCircleCollider(sx,sz,0.35);
   });
 
   /* landmarks */
@@ -2058,8 +2260,9 @@ function buildFacility(f){
   }
 })();
 var clouds=[];
+var CLOUD_MAT=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92});
 (function makeClouds(){
-  var cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92});
+  var cm=CLOUD_MAT;
   for(var i=0;i<11;i++){
     var g=new THREE.Group();
     for(var j=0;j<4;j++){
@@ -2070,6 +2273,300 @@ var clouds=[];
     scene.add(g);clouds.push(g);
   }
 })();
+
+/* ---------- weather & day/night ----------
+   One in-game day lasts 5 real minutes (清晨/白天/黃昏/夜晚), and
+   the weather drifts between 晴天/陰天/雨天 every minute or two,
+   blending over a few seconds. Everything is driven from the
+   factors below: sky/fog colour, sun/moon light, streetlight and
+   vehicle-lamp emissive, one headlight spotlight + ground light
+   fan on the player's vehicle, rain streaks around the camera, wet-road
+   sheen + puddles, and the rain physics/tip multipliers read by
+   updateTaxi/finishTrip. No per-lamp lights, one LineSegments for
+   rain, one InstancedMesh for puddles — phone friendly.
+   Dev check: ?time=21.5&weather=rain pins the starting hour and
+   weather (like the hidden ?gm=1). */
+var ENV={
+  hour:10,dayLength:300, // seconds per in-game day
+  weather:'sunny',weatherTimer:55,
+  rain:0,cloud:0,daylight:1,night:0,warm:0,lamp:0,headlight:0,
+  brakeMul:1,gripMul:1,tipMul:1,
+  sunDir:new THREE.Vector3(0.55,0.8,0.35),hudTimer:0,announced:false
+};
+(function envParams(){
+  var m=/[?&#]time=(-?[0-9]+(?:\.[0-9]+)?)/.exec(location.search+location.hash);
+  /* ?time=0 is midnight: test isFinite, not truthiness — the old
+     parseFloat(...)||10 turned 0 into the 10:00 default */
+  if(m){var th=parseFloat(m[1]);
+    if(isFinite(th))ENV.hour=clamp(th,0,23.99);}
+  var w=/[?&#]weather=(sunny|cloudy|rain)/.exec(location.search+location.hash);
+  if(w){ENV.weather=w[1];ENV.weatherTimer=99999;
+    ENV.rain=w[1]==='rain'?1:0;ENV.cloud=w[1]==='sunny'?0:1;}
+})();
+var ENV_SKY=[ // [hour, sky, sunIntensity, hemiIntensity]
+  [0,0x0b1626,0.16,0.34],[4.5,0x132238,0.16,0.36],
+  [5.5,0x7d7f96,0.45,0.52],[6.5,0xf0b183,0.95,0.68],
+  [8,0x8fc3e8,1.9,0.92],[12,0x87bfe8,2.05,0.97],
+  [16,0x8ab8dd,1.85,0.92],[17.5,0xe8a06f,1.05,0.72],
+  [18.8,0xc96f5a,0.55,0.55],[19.8,0x2c3a55,0.22,0.40],
+  [21,0x0b1626,0.16,0.34],[24,0x0b1626,0.16,0.34]
+];
+var _envC1=new THREE.Color(),_envC2=new THREE.Color(),
+    _envGray=new THREE.Color(0x8d9aa5),_envNightGray=new THREE.Color(0x2a3646);
+function smooth01(a,b,x){
+  var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);
+}
+function envPhase(){
+  var h=ENV.hour;
+  if(h>=5&&h<7)return {icon:'🌅',name:'清晨'};
+  if(h>=7&&h<17)return {icon:'☀️',name:'白天'};
+  if(h>=17&&h<19)return {icon:'🌇',name:'黃昏'};
+  return {icon:'🌙',name:'夜晚'};
+}
+function envWeatherLabel(){
+  return ENV.weather==='rain'?{icon:'🌧️',name:'雨天'}
+    :ENV.weather==='cloudy'?{icon:'☁️',name:'陰天'}
+    :{icon:'☀️',name:'晴天'};
+}
+function pickWeather(){
+  var pool=ENV.weather==='sunny'?['cloudy','cloudy','rain']
+    :ENV.weather==='cloudy'?['sunny','sunny','rain','rain']
+    :['cloudy','cloudy','sunny'];
+  return pick(pool);
+}
+/* rain streaks: one LineSegments in a box around the focus */
+var RAIN_COUNT=(window.matchMedia&&
+  window.matchMedia('(pointer:coarse)').matches)?380:650;
+var rainGeo=new THREE.BufferGeometry();
+var rainPos=new Float32Array(RAIN_COUNT*6);
+var rainDrops=[];
+for(var ri=0;ri<RAIN_COUNT;ri++)
+  rainDrops.push({x:rand(-36,36),y:rand(0,26),z:rand(-36,36),
+    v:rand(24,34)});
+rainGeo.setAttribute('position',
+  new THREE.BufferAttribute(rainPos,3));
+var rainMat=new THREE.LineBasicMaterial({color:0xbcd8ff,
+  transparent:true,opacity:0});
+var rainLines=new THREE.LineSegments(rainGeo,rainMat);
+rainLines.frustumCulled=false;rainLines.visible=false;
+scene.add(rainLines);
+/* puddles on the asphalt: instanced flat ellipses whose opacity
+   and sheen rise with the rain (the ground-reflection read) */
+var PUDDLE_MAT=new THREE.MeshStandardMaterial({color:0x7d95ad,
+  roughness:0.06,metalness:0.35,transparent:true,opacity:0,
+  depthWrite:false});
+(function makePuddles(){
+  var count=90;
+  var im=new THREE.InstancedMesh(
+    new THREE.CircleGeometry(1,20),PUDDLE_MAT,count);
+  var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
+      e=new THREE.Euler(),pos=new THREE.Vector3(),
+      scl=new THREE.Vector3();
+  for(var i=0;i<count;i++){
+    var seg=pick(ROAD_SEGS);
+    var t=rand(0.15,0.85);
+    var dx=seg.bx-seg.ax,dz=seg.bz-seg.az;
+    var l=Math.sqrt(dx*dx+dz*dz)||1,ux=dx/l,uz=dz/l;
+    var off=rand(-1,1)*Math.max(0.4,seg.w/2-1.6);
+    pos.set(seg.ax+dx*t-uz*off,0.105,seg.az+dz*t+ux*off);
+    e.set(-Math.PI/2,0,Math.atan2(dx,dz)+rand(-0.5,0.5));
+    q.setFromEuler(e);
+    scl.set(rand(1.1,3.0),rand(0.7,1.7),1);
+    m4.compose(pos,q,scl);
+    im.setMatrixAt(i,m4);
+  }
+  im.instanceMatrix.needsUpdate=true;
+  im.receiveShadow=true;
+  scene.add(im);
+})();
+/* player headlight: one spotlight for the real light pool plus a
+   flat additive fan lying on the road ahead, rebuilt with the
+   vehicle (see rebuildTaxi); intensity follows ENV.headlight.
+   The fan replaces the old volumetric cone: from the chase camera
+   the cone's wide end read as a giant balloon floating in the air
+   in front of the car. A ground fan with radial + angular vertex
+   fade reads as light spilling on the asphalt from every camera,
+   first person included, and never crosses the view. */
+var headlightSpot=null,headlightFan=null,headlightFanMat=null;
+var HEADLIGHT_FAN_GEO=null;
+function headlightFanGeo(){
+  if(HEADLIGHT_FAN_GEO)return HEADLIGHT_FAN_GEO;
+  var radial=12,angular=28,halfAngle=0.44,r0=0.6,r1=16;
+  var pos=[],col=[],idx=[];
+  for(var i=0;i<=radial;i++){
+    var t=i/radial,r=r0+(r1-r0)*t;
+    var radialFade=Math.pow(1-t,1.7);
+    for(var j=0;j<=angular;j++){
+      var a=-halfAngle+2*halfAngle*j/angular;
+      pos.push(Math.sin(a)*r,0,Math.cos(a)*r);
+      var edgeFade=Math.pow(Math.cos(a/halfAngle*Math.PI/2),0.7);
+      var v=radialFade*edgeFade;
+      col.push(v,v*0.90,v*0.68); // warm headlight tint
+    }
+  }
+  for(var i2=0;i2<radial;i2++)for(var j2=0;j2<angular;j2++){
+    var a2=i2*(angular+1)+j2,b2=a2+angular+1;
+    idx.push(a2,b2,a2+1,a2+1,b2,b2+1);
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',
+    new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.setIndex(idx);
+  HEADLIGHT_FAN_GEO=geo;
+  return geo;
+}
+function attachHeadlight(def){
+  var frontZ,y;
+  if(isBike(def)){frontZ=def.wb/2+0.25;y=0.95;}
+  else{frontZ=carBodyLen(CAR_BODY[def.style]).max+0.05;y=0.78;}
+  headlightSpot=new THREE.SpotLight(0xffe9b8,0,50,0.46,0.75,1.45);
+  headlightSpot.position.set(0,y,frontZ);
+  headlightSpot.target.position.set(0,0.1,frontZ+21);
+  taxi.add(headlightSpot);taxi.add(headlightSpot.target);
+  if(!headlightFanMat)headlightFanMat=new THREE.MeshBasicMaterial({
+    vertexColors:true,transparent:true,opacity:0,depthWrite:false,
+    blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+  headlightFan=new THREE.Mesh(headlightFanGeo(),headlightFanMat);
+  /* just above the road markings (asphalt top 0.08, dashes 0.095)
+     so it hugs the surface; a bike's single lamp throws a
+     narrower, shorter fan than a car's pair */
+  headlightFan.position.set(0,0.105,frontZ-0.2);
+  if(isBike(def))headlightFan.scale.set(0.72,1,0.85);
+  headlightFan.visible=false;
+  headlightFan.renderOrder=2;
+  taxi.add(headlightFan);
+}
+function applyEnvironment(){
+  var h=ENV.hour;
+  /* palette keyframe interpolation */
+  var a=ENV_SKY[0],b=ENV_SKY[ENV_SKY.length-1];
+  for(var i=1;i<ENV_SKY.length;i++){
+    if(h<=ENV_SKY[i][0]){a=ENV_SKY[i-1];b=ENV_SKY[i];break;}
+  }
+  var t=(h-a[0])/Math.max(0.001,b[0]-a[0]);
+  _envC1.setHex(a[1]);_envC2.setHex(b[1]);_envC1.lerp(_envC2,t);
+  var sunI=lerp(a[2],b[2],t),hemiI=lerp(a[3],b[3],t);
+  ENV.daylight=smooth01(5.2,7.2,h)*(1-smooth01(17.2,19.4,h));
+  ENV.night=1-smooth01(4.8,6.8,h)+smooth01(18.2,20,h);
+  ENV.night=clamp(ENV.night,0,1);
+  ENV.warm=Math.max(
+    Math.exp(-Math.pow(h-6.4,2)/1.1),
+    Math.exp(-Math.pow(h-18.1,2)/1.1))*(1-ENV.cloud*0.7);
+  /* weather greys and darkens the sky */
+  _envC2.copy(_envGray).lerp(_envNightGray,ENV.night);
+  _envC1.lerp(_envC2,ENV.cloud*0.55+ENV.rain*0.18);
+  scene.background.copy(_envC1);
+  scene.fog.color.copy(_envC1);
+  scene.fog.near=lerp(150,62,ENV.rain)-ENV.night*35;
+  scene.fog.far=lerp(430,205,ENV.rain)-ENV.cloud*55-ENV.night*70;
+  sun.intensity=sunI*(1-ENV.cloud*0.52-ENV.rain*0.22);
+  sun.color.setHex(0xfff2d8).lerp(_envC2.setHex(0xff9a55),ENV.warm*0.75);
+  if(ENV.night>0.65)sun.color.setHex(0x9db8dd); // moonlight
+  hemi.intensity=hemiI*(1-ENV.cloud*0.16);
+  hemi.color.setHex(0xcfe8ff).lerp(_envC2.setHex(0x33415e),ENV.night*0.8);
+  hemi.groundColor.setHex(0x8a7f6a)
+    .lerp(_envC2.setHex(0x1c222b),ENV.night*0.8);
+  /* sun path: east at dawn, high at noon, west at dusk; a fixed
+     moon direction at night. Shadows off at night / heavy cloud */
+  var az=(h-6)/12*Math.PI;
+  if(ENV.daylight>0.03){
+    ENV.sunDir.set(Math.cos(az)*0.85,
+      Math.max(0.16,Math.sin(az))*1.05,0.42).normalize();
+  }else ENV.sunDir.set(-0.45,0.85,-0.3).normalize();
+  sun.castShadow=ENV.daylight>0.10&&ENV.cloud<0.88;
+  renderer.toneMappingExposure=
+    0.88+0.18*ENV.daylight-0.05*ENV.rain;
+  /* lamps + headlights */
+  ENV.lamp=clamp(ENV.night*0.95+ENV.warm*0.45+ENV.rain*0.35,0,1);
+  ENV.headlight=clamp(ENV.night+ENV.warm*0.55+ENV.rain*0.45,0,1);
+  MAT.lamp.emissiveIntensity=0.35+2.1*ENV.lamp;
+  LAMP_GLOW_MAT.opacity=0.62*ENV.lamp;
+  VEHICLE_HL_MAT.emissiveIntensity=0.55+2.4*ENV.headlight;
+  VEHICLE_TL_MAT.emissiveIntensity=0.6+1.5*ENV.headlight;
+  if(headlightSpot){
+    var bike=isBike();
+    var weak=(bike&&currentCar().bikeStyle===0)?0.3:1;
+    headlightSpot.intensity=230*ENV.headlight*weak;
+    if(headlightFan){
+      headlightFan.visible=ENV.headlight>0.04;
+      headlightFanMat.opacity=0.30*ENV.headlight*weak;
+      /* counter the vehicle's body roll (bike lean, car sway) so
+         the fan stays flat on the road instead of lifting an edge */
+      headlightFan.rotation.z=-taxi.rotation.z;
+    }
+  }
+  /* clouds: white and sparse in sun, grey and heavy in rain,
+     dark silhouettes at night */
+  CLOUD_MAT.color.setHex(0xffffff)
+    .lerp(_envC2.setHex(0x77828e),ENV.cloud*0.85)
+    .lerp(_envC2.setHex(0x141c28),ENV.night*0.85);
+  CLOUD_MAT.opacity=0.5+0.45*ENV.cloud;
+  /* wet ground: darker, smoother asphalt + puddle sheen */
+  MAT.asphalt.roughness=lerp(0.95,0.34,ENV.rain);
+  MAT.hwyAsphalt.roughness=lerp(0.95,0.30,ENV.rain);
+  MAT.sidewalk.roughness=lerp(0.9,0.5,ENV.rain);
+  MAT.asphalt.color.setHex(0x3d4248)
+    .lerp(_envC2.setHex(0x272c32),ENV.rain*0.8);
+  MAT.hwyAsphalt.color.setHex(0x343a41)
+    .lerp(_envC2.setHex(0x21262c),ENV.rain*0.8);
+  PUDDLE_MAT.opacity=0.55*ENV.rain;
+  /* rain physics + tip (read by updateTaxi / finishTrip) */
+  ENV.brakeMul=1-0.38*ENV.rain; // ~+60% braking distance in rain
+  ENV.gripMul=1-0.34*ENV.rain;
+  ENV.tipMul=1+0.25*ENV.rain;
+  rainMat.opacity=0.55*ENV.rain;
+  rainLines.visible=ENV.rain>0.03;
+}
+function updateEnvHud(){
+  var el=document.getElementById('envInfo');
+  if(!el)return;
+  var ph=envPhase(),we=envWeatherLabel();
+  var hh=Math.floor(ENV.hour),mm=Math.floor((ENV.hour-hh)*60);
+  var txt=ph.icon+' '+ph.name+' '+
+    (hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm+
+    ' · '+(we.icon===ph.icon?'':we.icon+' ')+we.name;
+  if(el._hudTxt!==txt){el._hudTxt=txt;el.textContent=txt;}
+}
+function updateEnvironment(dt,focus,started){
+  if(started){
+    ENV.hour=(ENV.hour+dt*24/ENV.dayLength)%24;
+    ENV.weatherTimer-=dt;
+    if(ENV.weatherTimer<=0){
+      ENV.weather=pickWeather();
+      ENV.weatherTimer=rand(90,165);
+      if(started&&typeof TUT!=='undefined'&&!TUT.active){
+        if(ENV.weather==='rain')
+          toast('🌧️ 下雨了！路面濕滑，煞車距離變長，開慢一點；客人小費略高',4200);
+        else if(ENV.weather==='cloudy')
+          toast('☁️ 天氣轉陰了',2600);
+        else toast('☀️ 雨停天晴了',2600);
+      }
+    }
+  }
+  var rainT=ENV.weather==='rain'?1:0;
+  var cloudT=ENV.weather==='sunny'?0:1;
+  var k=1-Math.exp(-dt/4.5); // ~5s weather blend
+  ENV.rain+=(rainT-ENV.rain)*k;
+  ENV.cloud+=(cloudT-ENV.cloud)*k;
+  applyEnvironment();
+  if(rainLines.visible&&focus){
+    rainLines.position.set(focus.x,0,focus.z);
+    for(var i=0;i<RAIN_COUNT;i++){
+      var d=rainDrops[i];
+      d.y-=d.v*dt;d.x+=3.5*dt; // slight wind slant
+      if(d.y<0){d.y=rand(20,27);d.x=rand(-36,36);d.z=rand(-36,36);}
+      if(d.x>38)d.x=-38;
+      var o=i*6;
+      rainPos[o]=d.x;rainPos[o+1]=d.y;rainPos[o+2]=d.z;
+      rainPos[o+3]=d.x-0.09;rainPos[o+4]=d.y+0.78;rainPos[o+5]=d.z;
+    }
+    rainGeo.attributes.position.needsUpdate=true;
+  }
+  ENV.hudTimer-=dt;
+  if(ENV.hudTimer<=0){ENV.hudTimer=0.25;updateEnvHud();}
+}
+applyEnvironment();updateEnvHud();
 
 /* ---------- people ---------- */
 function makePerson(cfg){
@@ -2130,7 +2627,8 @@ function makePerson(cfg){
   var hairParts=[];
   function hairPiece(geo){
     var m=new THREE.Mesh(geo,hairM);
-    m.position.y=1.97;m.castShadow=true;g.add(m);hairParts.push(m);return m;
+    m.position.y=1.97;m.castShadow=true;m.userData.hairCap='cap';
+    g.add(m);hairParts.push(m);return m;
   }
   function hairMesh(geo,x,y,z){
     var m=new THREE.Mesh(geo,hairM);
@@ -2179,7 +2677,8 @@ function makePerson(cfg){
       m.scale.setScalar(r);
       m.position.set(-R*Math.cos(phi)*Math.sin(theta),
         1.97+R*Math.cos(theta),R*Math.sin(phi)*Math.sin(theta));
-      m.castShadow=true;g.add(m);hairParts.push(m);ci++;
+      m.castShadow=true;m.userData.hairCap='curl';
+      g.add(m);hairParts.push(m);ci++;
     }
     curl(0.06*Math.PI,0);
     [0.24,0.42,0.58,0.72].forEach(function(tf,ring){
@@ -2223,60 +2722,163 @@ function makePerson(cfg){
     var brim=box(0.4,0.05,0.3,cap.material,0,2.08,0.34,g);
     brim.castShadow=false;headParts.push(cap,brim);
   }
-  if(cfg.helmet){ /* LEGO-astronaut style helmet: a rounded egg
-       shell wrapping the head with a big front opening, piping
-       around the opening and a rim ring along the lower edge — no
-       dark visor. The head inside is the exact same head as on
-       foot (same skin face, same hair showing at the forehead):
-       no painted-on eyes or smile, the helmet is the only thing
-       added. Driver yellow, passenger white, same shape on all
-       three motorbikes. Person-local +z is forward.
-       Sphere phi: front (+z) is phi=PI/2, so the side/back shell
-       leaves a phi gap centred there for the face opening. */
+  if(cfg.helmet){ /* vintage full-face helmet (per the reference
+       photo): rounded shell, one large eyeport opening, a chin
+       bar across the mouth with three diagonal vents each side,
+       a black peak over the opening on a black mounting band with
+       snap buttons, black rubber trim around the opening and
+       along the lower edge, dark lining inside. The head inside
+       is the exact same head as on foot (same skin face, same
+       hair showing at the forehead): no painted-on eyes or smile,
+       the helmet is the only thing added. Driver yellow,
+       passenger white, same shape on all three motorbikes.
+       Person-local +z is forward; sphere phi: front (+z) is
+       phi=PI/2, so the side/back shell leaves a phi gap centred
+       there and the chin bar fills the gap's lower half. */
     var shellM=new THREE.MeshStandardMaterial({color:cfg.helmet,
-      roughness:.32,metalness:.05,side:THREE.DoubleSide});
-    var rimM=new THREE.MeshStandardMaterial({
-      color:new THREE.Color(cfg.helmet).multiplyScalar(0.80),
-      roughness:.45,side:THREE.DoubleSide});
+      roughness:.30,metalness:.04,side:THREE.DoubleSide});
+    var trimM=new THREE.MeshStandardMaterial({color:0x1c1e20,
+      roughness:.62,side:THREE.DoubleSide}); // opening + edge trim
+    var peakM=new THREE.MeshStandardMaterial({color:0x17181a,
+      roughness:.38,metalness:.05,side:THREE.DoubleSide});
+    var liningM=new THREE.MeshStandardMaterial({color:0x3a3d40,
+      roughness:.92,side:THREE.BackSide});
+    var snapM=new THREE.MeshStandardMaterial({color:0xd8dde2,
+      roughness:.3,metalness:.75});
     var helmParts=[];
     function helmPart(mesh){mesh.castShadow=true;g.add(mesh);
       helmParts.push(mesh);return mesh;}
     /* hair stays visible under the shell (it sits well inside it,
-       r 0.285 vs shell ~0.37+) so the forehead fringe matches the
+       r 0.29 vs shell ~0.37+) so the forehead fringe matches the
        on-foot head; it also stays in headParts for the FP camera */
-    var HC={x:0,y:1.97,z:0.01,r:0.36,sx:1.03,sy:1.12,sz:1.09};
-    function shellMesh(theta0,theta1,phi0,phiLen){
+    var HC={y:1.97,z:0.02,r:0.365,sx:1.02,sy:1.10,sz:1.13};
+    var RX=HC.r*HC.sx,RY=HC.r*HC.sy,RZ=HC.r*HC.sz;
+    var OPEN=1.04;   // half-angle of the eyeport opening
+    var TOP=0.98;    // theta of the opening's top edge (brow)
+    var CHIN=1.95;   // theta of the chin bar's top edge (mouth)
+    var BOTTOM=2.30; // theta of the shell's lower edge (jaw)
+    function shellMesh(theta0,theta1,phi0,phiLen,mat,scale,zOff,szMul){
       var m=helmPart(new THREE.Mesh(new THREE.SphereGeometry(
-        HC.r,28,18,phi0,phiLen,theta0,theta1-theta0),shellM));
-      m.position.set(HC.x,HC.y,HC.z);m.scale.set(HC.sx,HC.sy,HC.sz);
+        HC.r,30,20,phi0,phiLen,theta0,theta1-theta0),mat));
+      m.position.set(0,HC.y,HC.z+(zOff||0));
+      m.scale.set(HC.sx*scale,HC.sy*scale,HC.sz*scale*(szMul||1));
       return m;
     }
-    // crown dome (full circle) covering the forehead
-    shellMesh(0,1.04,0,Math.PI*2);
-    // side/back shell down past the ears to jaw level, front open
-    var OPEN=0.92; // half-angle of the face opening
-    shellMesh(0.80,2.28,Math.PI/2+OPEN,Math.PI*2-OPEN*2);
-    /* piping around both edges of the face opening, following the
-       ellipsoid surface from brow to jaw */
-    [-1,1].forEach(function(sd){
-      var phi=Math.PI/2+sd*OPEN,pts=[];
-      for(var i=0;i<=10;i++){
-        var th=0.98+(2.22-0.98)*i/10;
-        pts.push(new THREE.Vector3(
-          HC.x-HC.r*HC.sx*Math.cos(phi)*Math.sin(th),
-          HC.y+HC.r*HC.sy*Math.cos(th),
-          HC.z+HC.r*HC.sz*Math.sin(phi)*Math.sin(th)));
-      }
-      var pipe=helmPart(new THREE.Mesh(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3(pts),20,0.030,8),rimM));
-      pipe.castShadow=false;
+    /* crown dome + side/back shell + chin bar (the chin segment
+       sits a touch further forward, so the bar stands proud of
+       the mouth like the reference), each with a dark lining
+       just inside it */
+    [[shellM,1],[liningM,0.975]].forEach(function(pair){
+      var mat=pair[0],sc=pair[1];
+      shellMesh(0,TOP+0.04,0,Math.PI*2,mat,sc); // crown
+      shellMesh(0.82,BOTTOM,Math.PI/2+OPEN,Math.PI*2-OPEN*2,mat,sc);
+      shellMesh(CHIN,BOTTOM+0.02,Math.PI/2-1.10,2.20,mat,sc,0.01,1.03);
     });
-    /* rim ring along the shell's lower edge, all the way around —
-       the front of the ring passes under the chin */
-    var rim=helmPart(new THREE.Mesh(
-      new THREE.TorusGeometry(0.295,0.042,10,32),rimM));
-    rim.position.set(0,1.735,0.01);rim.rotation.x=Math.PI/2;
-    rim.scale.set(1.02,1.10,1);
+    function ellPoint(theta,phi,chin,inflate){
+      var rz=chin?RZ*1.03:RZ,zc=chin?HC.z+0.01:HC.z,k=inflate||1;
+      return new THREE.Vector3(
+        -RX*k*Math.cos(phi)*Math.sin(theta),
+        HC.y+RY*k*Math.cos(theta),
+        zc+rz*k*Math.sin(phi)*Math.sin(theta));
+    }
+    /* black rubber trim all the way around the eyeport: up one
+       side, across the brow, down the other side and back along
+       the chin bar's top edge */
+    var trimPts=[],i,th,ph;
+    for(i=0;i<=5;i++){th=CHIN+(TOP-CHIN)*i/5;
+      trimPts.push(ellPoint(th,Math.PI/2+OPEN,false,1.012));}
+    for(i=1;i<=10;i++){ph=Math.PI/2+OPEN-OPEN*2*i/10;
+      trimPts.push(ellPoint(TOP,ph,false,1.012));}
+    for(i=1;i<=5;i++){th=TOP+(CHIN-TOP)*i/5;
+      trimPts.push(ellPoint(th,Math.PI/2-OPEN,false,1.012));}
+    for(i=1;i<10;i++){ph=Math.PI/2-OPEN+OPEN*2*i/10;
+      trimPts.push(ellPoint(CHIN,ph,true,1.012));}
+    var trim=helmPart(new THREE.Mesh(new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(trimPts,true,'centripetal'),
+      80,0.028,10,true),trimM));
+    trim.castShadow=false;
+    /* black edge trim along the shell's lower rim */
+    var rimPts=[];
+    for(i=0;i<32;i++){ph=i/32*Math.PI*2;
+      rimPts.push(new THREE.Vector3(Math.sin(ph)*0.282,1.70,
+        0.025+Math.cos(ph)*0.308));}
+    var rim=helmPart(new THREE.Mesh(new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(rimPts,true,'centripetal'),
+      72,0.028,10,true),trimM));
+    rim.castShadow=false;
+    /* black mounting band across the brow, then the peak itself:
+       a flat blade in top view (back edge hugging the shell,
+       rounded front corners) extruded thin and tilted down a
+       touch, as on the reference */
+    shellMesh(0.80,TOP+0.04,Math.PI/2-1.34,2.68,peakM,1.02);
+    var peakShape=new THREE.Shape();
+    peakShape.moveTo(-0.310,0.02);
+    peakShape.quadraticCurveTo(-0.355,0.20,-0.305,0.38);
+    peakShape.quadraticCurveTo(-0.270,0.475,-0.120,0.515);
+    peakShape.quadraticCurveTo(0,0.535,0.120,0.515);
+    peakShape.quadraticCurveTo(0.270,0.475,0.305,0.38);
+    peakShape.quadraticCurveTo(0.355,0.20,0.310,0.02);
+    peakShape.quadraticCurveTo(0.170,0.16,0,0.26);
+    peakShape.quadraticCurveTo(-0.170,0.16,-0.310,0.02);
+    var peak=helmPart(new THREE.Mesh(new THREE.ExtrudeGeometry(
+      peakShape,{depth:0.024,bevelEnabled:true,bevelThickness:0.008,
+        bevelSize:0.008,bevelSegments:1,curveSegments:14}),peakM));
+    peak.position.set(0,2.23,0.08);
+    peak.castShadow=false; // never shadow the face in the opening
+    peak.rotation.x=Math.PI/2+0.10; // shape +y forward, tip dips
+    /* snap buttons on the band + a rivet low on each side */
+    function snap(theta,phi,chin,scale,r){
+      var pos=ellPoint(theta,phi,chin,scale);
+      var rz=chin?RZ*1.03:RZ;
+      var n=new THREE.Vector3(pos.x/(RX*RX),
+        (pos.y-HC.y)/(RY*RY),(pos.z-HC.z)/(rz*rz)).normalize();
+      var m=helmPart(new THREE.Mesh(
+        new THREE.CylinderGeometry(r,r,0.014,14),snapM));
+      m.position.copy(pos).addScaledVector(n,0.004);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n);
+      m.castShadow=false;
+      return m;
+    }
+    [-1,1].forEach(function(sd){
+      snap(0.97,Math.PI/2+sd*0.78,false,1.02,0.024); // band snaps
+      snap(1.95,sd>0?Math.PI:0,false,1.0,0.020);     // side rivets
+    });
+    /* three diagonal vent slits on each side of the chin bar,
+       stepping outward as they descend, front end lower */
+    [-1,1].forEach(function(sd){
+      [2.02,2.11,2.20].forEach(function(theta,row){
+        var phi=Math.PI/2+sd*(0.46+row*0.04);
+        var pos=ellPoint(theta,phi,true,1.0);
+        var n=new THREE.Vector3(pos.x/(RX*RX),
+          (pos.y-HC.y)/(RY*RY),
+          (pos.z-HC.z-0.01)/((RZ*1.03)*(RZ*1.03))).normalize();
+        var t1=new THREE.Vector3().crossVectors(
+          new THREE.Vector3(0,1,0),n).normalize();
+        var t2=new THREE.Vector3().crossVectors(n,t1);
+        var a=sd*0.55,ca=Math.cos(a),sa=Math.sin(a);
+        var xAxis=t1.clone().multiplyScalar(ca)
+          .addScaledVector(t2,sa);
+        var yAxis=t1.clone().multiplyScalar(-sa)
+          .addScaledVector(t2,ca);
+        var vent=helmPart(new THREE.Mesh(
+          new THREE.BoxGeometry(0.12,0.026,0.02),trimM));
+        vent.position.copy(pos).addScaledVector(n,0.002);
+        vent.quaternion.setFromRotationMatrix(
+          new THREE.Matrix4().makeBasis(xAxis,yAxis,n));
+        vent.castShadow=false;
+      });
+    });
+    /* the head sits up and forward in the opening and the hair
+       tucks up under the crown, so the face that shows is the
+       same skin-and-hair head as on foot, not a dark fringe */
+    headParts.forEach(function(m){
+      if(m===head){m.position.y+=0.035;m.position.z+=0.065;}
+      else if(m.userData.hairCap==='cap'){
+        m.position.y+=0.055;m.position.z+=0.03;}
+      else if(m.userData.hairCap==='curl'){
+        m.position.y+=0.03;m.position.z+=0.03;}
+      else m.position.z+=0.02;
+    });
     /* no face features in the opening: the plain skin head and
        hair are the same ones seen on foot, helmet added on top */
     headParts.push.apply(headParts,helmParts);
@@ -2364,8 +2966,7 @@ function makeCar(bodyColor,isTaxi,style){
      through the glass from third person, not vanish into it */
   var glass=new THREE.MeshStandardMaterial({color:0x46657a,roughness:.15,metalness:.4,transparent:true,opacity:.52});
   var chrome=new THREE.MeshStandardMaterial({color:0xb9c0c6,roughness:.3,metalness:.8});
-  var hlM=new THREE.MeshStandardMaterial({color:0xfff6cf,emissive:0xffedb0,emissiveIntensity:.9});
-  var tlM=new THREE.MeshStandardMaterial({color:0xc22e2e,emissive:0xa01818,emissiveIntensity:.7});
+  var hlM=VEHICLE_HL_MAT,tlM=VEHICLE_TL_MAT;
   var amberM=new THREE.MeshStandardMaterial({color:0xe8912a,emissive:0x9a5a10,emissiveIntensity:.5});
 
   /* body shell + glasshouse + roof, each style its own silhouette */
@@ -2380,7 +2981,14 @@ function makeCar(bodyColor,isTaxi,style){
     [-1,1].forEach(function(s){
       pillar(sp.cabin[0],sp.cabin[1],s*px);
       pillar(sp.cabin[3],sp.cabin[2],s*px);
-      pillar([sp.doors[1],sp.belt-0.02],[sp.doors[1],sp.roofIn],s*px);
+      if(sp.rows){ /* vans: a pillar per window bay, so the side
+         glass reads as a row of windows, more bays the longer it is */
+        sp.doors.slice(1).forEach(function(z){
+          pillar([z,sp.belt-0.02],[z,sp.roofIn],s*px);
+        });
+      }else{
+        pillar([sp.doors[1],sp.belt-0.02],[sp.doors[1],sp.roofIn],s*px);
+      }
     });
     /* cream headliner under the roof (first-person ceiling) */
     var topZ=(sp.cabin[1][0]+sp.cabin[2][0])/2;
@@ -2468,6 +3076,31 @@ function makeCar(bodyColor,isTaxi,style){
     var glow=new THREE.Mesh(new THREE.PlaneGeometry(W+0.9,ext.len+0.9),
       new THREE.MeshBasicMaterial({color:0xff4d7a,transparent:true,opacity:0.35,depthWrite:false}));
     glow.rotation.x=-Math.PI/2;glow.position.y=0.05;g.add(glow);
+  }else if(style>=6){ // vans: slab sides, sliding-door rail, roof kit
+    box(W-0.04,0.22,0.18,dark,0,0.50,fz+0.04,g);
+    box(W-0.04,0.22,0.18,dark,0,0.52,rz-0.04,g);
+    faceBox(1.15,0.34,0.06,dark,0,sp.belt-0.34,true,0.005);
+    [sp.belt-0.44,sp.belt-0.34,sp.belt-0.24].forEach(function(y){
+      faceBox(1.08,0.045,0.03,chrome,0,y,true,0.04);
+    });
+    var railZ0=sp.doors[1],railZ1=sp.doors[sp.doors.length-1];
+    [-1,1].forEach(function(s){
+      box(0.05,0.18,ext.len-1.7,dark,s*(W/2+0.01),0.36,(ext.min+ext.max)/2,g);
+      box(0.025,0.05,sp.doors[0]-railZ1+0.7,chrome,
+        s*(W/2+0.01),sp.belt+0.03,(sp.doors[0]+railZ1)/2,g);
+      /* sliding-door rail along the rear half of the flank */
+      box(0.03,0.05,railZ0-railZ1,dark,s*(W/2+0.012),sp.belt-0.20,
+        (railZ0+railZ1)/2,g);
+    });
+    if(style===6){ // SUV roof rails either side of the taxi sign
+      [-1,1].forEach(function(s){
+        box(0.07,0.07,2.7,dark,s*(W/2-0.30),sp.roofTop+0.05,-0.55,g);
+      });
+    }else{ // roof air-con pod behind the sign
+      box(1.15,0.17,style===8?2.3:1.7,
+        new THREE.MeshStandardMaterial({color:0xe8ecef,roughness:.6}),
+        0,sp.roofTop+0.09,sp.signZ-(style===8?1.9:1.5),g);
+    }
   }
   function exhausts(y,z){
     [-0.72,-0.55,0.55,0.72].forEach(function(x){
@@ -2535,6 +3168,15 @@ function makeCar(bodyColor,isTaxi,style){
     });
     faceBox(W-0.44,0.12,0.05,tlM,0,0.90,false,0.01);
     faceBox(W-0.44,0.04,0.03,chrome,0,1.00,false,0.01);
+  }else if(style>=6){ // vans: tall lamps, vertical tails at the corners
+    [-hx,hx].forEach(function(x){
+      faceBox(0.52,0.30,0.05,dark,x,sp.belt-0.30,true,-0.01);
+      faceBox(0.46,0.24,0.06,hlM,x,sp.belt-0.30,true,0.01);
+      faceBox(0.46,0.07,0.03,amberM,x,sp.belt-0.52,true,0.01);
+    });
+    [-1,1].forEach(function(s){
+      faceBox(0.18,0.66,0.06,tlM,s*(W/2-0.24),sp.belt-0.20,false,0.01);
+    });
   }
 
   /* door shut lines, handles, mirrors */
@@ -2571,7 +3213,7 @@ function makeCar(bodyColor,isTaxi,style){
      pivot steers, inner group spins about the axle (x). */
   var tireM=new THREE.MeshStandardMaterial({color:0x1a1c1f,roughness:.9});
   var wheels=[],steers=[];
-  var tireW=[0.26,0.28,0.32,0.28,0.34,0.24][style];
+  var tireW=[0.26,0.28,0.32,0.28,0.34,0.24,0.30,0.32,0.36][style];
   [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(function(o){
     var side=o[0],front=o[1]>0;
     var r=sp.wheelR+((style===4&&!front)?0.03:0);
@@ -2623,12 +3265,17 @@ function makeCar(bodyColor,isTaxi,style){
       disc(r*0.72,dark);
       disc(r*0.64,chrome,tw+0.03);
       disc(r*0.24,dark,tw+0.05);
-    }else{ // sports: gold multi-spoke
+    }else if(style===4){ // sports: gold multi-spoke
       disc(r*0.68,dark,tw-0.03);
       var gold=new THREE.MeshStandardMaterial(
         {color:0xd8a93c,roughness:.3,metalness:.8});
       spokes(10,gold,0.055,r*1.26);
       disc(r*0.20,gold,tw+0.03);
+    }else{ // vans: plain steel wheel with a hub
+      disc(r*0.70,dark);
+      disc(r*0.56,new THREE.MeshStandardMaterial(
+        {color:0x9aa2a9,roughness:.45,metalness:.6}),tw+0.03);
+      disc(r*0.24,dark,tw+0.05);
     }
   }
 
@@ -2647,7 +3294,7 @@ function makeCar(bodyColor,isTaxi,style){
     });
     var signM=new THREE.MeshStandardMaterial({map:taxiSignTex,emissive:0xfff2c0,emissiveMap:taxiSignTex,emissiveIntensity:.55,roughness:.4});
     var signSide=new THREE.MeshStandardMaterial({color:0xfff8dc,emissive:0xfff2c0,emissiveIntensity:.4});
-    var sw=(style===5)?0.85:(style===3)?1.15:1.05;
+    var sw=(style===5)?0.85:(style===3)?1.15:(style>=6)?1.30:1.05;
     var sh2=(style===5)?0.34:0.40;
     var signBaseY=sp.cabin?sp.roofTop:0.92;
     box(sw*0.66,0.09,0.28,dark,0,signBaseY+0.045,sp.signZ,g);
@@ -2699,7 +3346,17 @@ function makeCar(bodyColor,isTaxi,style){
       .rotation.x=-0.15;
     box(0.30,0.16,0.10,seatM,x,sp.frontHip+backH+0.06,sp.frontZ-0.37,g); // headrest
   });
-  if(sp.cabin){                                                      // rear bench
+  if(sp.cabin&&sp.rows){ /* vans: one bench per passenger row, so a
+     full group sits on real seats front-1 / row by row */
+    sp.rows.forEach(function(rz){
+      box(W-0.44,0.14,0.55,seatM,0,sp.hip-0.07,rz+0.05,g);
+      var rowBack=box(W-0.44,0.62,0.14,seatM,0,sp.hip+0.27,rz-0.30,g);
+      rowBack.rotation.x=-0.13;
+      [-0.48,0.48].forEach(function(x){
+        box(0.30,0.15,0.10,seatM,x,sp.hip+0.64,rz-0.38,g);
+      });
+    });
+  }else if(sp.cabin){                                                // rear bench
     box(W-0.44,0.14,0.55,seatM,0,sp.hip-0.07,sp.benchZ+0.05,g);
     var benchBack=box(W-0.44,0.62,0.14,seatM,0,sp.hip+0.27,sp.benchZ-0.30,g);
     benchBack.rotation.x=-0.13;
@@ -2733,9 +3390,10 @@ function makeCar(bodyColor,isTaxi,style){
   mirror.rotation.x=0.06;mirror.castShadow=false;g.add(mirror);
 
   g.userData={wheels:wheels,steers:steers,body:body,cabin:cabin,
-    steerWheel:wheelSpin,eyeY:sp.frontHip+0.80,
+    steerWheel:wheelSpin,eyeY:sp.frontHip+0.80,eyeZ:sp.frontZ+0.02,
     seat:{scale:sp.seatScale,floor:sp.floor,hip:sp.hip,
-      frontHip:sp.frontHip,benchZ:sp.benchZ,frontZ:sp.frontZ,W:W}};
+      frontHip:sp.frontHip,benchZ:sp.benchZ,frontZ:sp.frontZ,W:W,
+      rows:sp.rows||null}};
   scene.add(g);
   return g;
 }
@@ -2745,7 +3403,10 @@ function makeCar(bodyColor,isTaxi,style){
 function drawCarPreview(cv,def){
   if(!cv||!cv.getContext)return;
   var sp=CAR_BODY[def.style],ext=carBodyLen(sp),ctx=cv.getContext('2d');
-  var s=Math.min(268/(ext.len+0.45),38),cx=140,ground=90;
+  /* fit length AND height (sign included): the tall, long vans
+     would otherwise clip the top of the card */
+  var s=Math.min(268/(ext.len+0.45),38,
+    88/((sp.cabin?sp.roofTop:0.92)+0.49)),cx=140,ground=90;
   function X(z){return cx+z*s;}
   function Y(y){return ground-y*s;}
   function path(pts){
@@ -2769,6 +3430,12 @@ function drawCarPreview(cv,def){
     path(sp.cabin);ctx.fillStyle='#31424f';ctx.fill();ctx.stroke();
     path(sp.roof);ctx.fillStyle=(def.style===3)?'#23272e':def.css;
     ctx.fill();ctx.stroke();
+    if(sp.rows){ // window-bay pillars, matching the 3D van
+      ctx.fillStyle=def.css;
+      sp.doors.slice(1).forEach(function(z){
+        ctx.fillRect(X(z)-1.5,Y(sp.roofIn),3,(sp.roofIn-sp.belt)*s);
+      });
+    }
   }else{ // open top: cockpit + windshield
     ctx.fillStyle='#26222a';
     ctx.fillRect(X(-1.09),Y(0.88),1.72*s,0.10*s);
@@ -2799,13 +3466,15 @@ function drawCarPreview(cv,def){
   });
   /* lights */
   ctx.fillStyle='#fff3c4';
-  ctx.beginPath();ctx.arc(X(ext.max-0.06),Y(def.style===4?0.48:0.82),
+  ctx.beginPath();ctx.arc(X(ext.max-0.06),
+    Y(def.style===4?0.48:(def.style>=6?sp.belt-0.30:0.82)),
     Math.max(2.4,s*0.075),0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#c22e2e';
-  ctx.fillRect(X(ext.min)-1,Y(0.90),3,s*0.16);
+  ctx.fillRect(X(ext.min)-1,Y(def.style>=6?sp.belt+0.13:0.90),3,
+    s*(def.style>=6?0.66:0.16));
   /* TAXI sign */
   var signBase=sp.cabin?sp.roofTop:0.92;
-  var sw2=(def.style===5?0.85:def.style===3?1.15:1.05)*s,sh3=0.38*s;
+  var sw2=(def.style===5?0.85:def.style===3?1.15:def.style>=6?1.30:1.05)*s,sh3=0.38*s;
   ctx.fillStyle='#fff8dc';
   ctx.strokeStyle='rgba(15,20,28,.5)';ctx.lineWidth=1;
   var sx=X(sp.signZ)-sw2/2,sy=Y(signBase+0.09)-sh3;
@@ -2829,8 +3498,7 @@ function makeBike(def){
   var seatM=new THREE.MeshStandardMaterial({color:0x2b2320,roughness:.85});
   var chrome=new THREE.MeshStandardMaterial({color:0xb9c0c6,roughness:.3,metalness:.8});
   var tireM=new THREE.MeshStandardMaterial({color:0x1a1c1f,roughness:.9});
-  var hl=new THREE.MeshStandardMaterial({color:0xfff6cf,emissive:0xffedb0,emissiveIntensity:.9});
-  var tl=new THREE.MeshStandardMaterial({color:0xc22e2e,emissive:0xa01818,emissiveIntensity:.7});
+  var hl=VEHICLE_HL_MAT,tl=VEHICLE_TL_MAT;
   function tube(x1,y1,z1,x2,y2,z2,r,mat,parent){
     var dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.sqrt(dx*dx+dy*dy+dz*dz);
     var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,8),mat);
@@ -3111,7 +3779,7 @@ var taxi=makeCar(0xffc81f,true);
 var DRIVER_CFG={shirt:0x22406b,pants:0x333a44,skin:0xf2c49b,hair:0x241a12,
   hairStyle:0}; // the driver always wears the short cut
 var player=makePerson(DRIVER_CFG);
-var passengerMeshes=[], seatedMeshes=[]; // one mesh per passenger (orders are 1-3 people)
+var passengerMeshes=[], seatedMeshes=[]; // one mesh per passenger (orders are 1-9 people)
 
 /* traffic: waypoint loops that follow the road network,
    right-hand lanes (offset to the right of travel) */
@@ -3446,6 +4114,9 @@ function initAudio(){
   }catch(e){AC=null;engNodes=null;}
 }
 function engineProfile(car){
+  if(car.kind==='van')return {kind:'van',idle:720,redline:4200,div:16,
+    gears:[0.20,0.36,0.54,0.74,1.03],vol:0.18,lpBase:240,lpRange:1300,
+    harm:[0.56,0.36,0.20,0.08]}; // low, heavy diesel-like rumble
   if(!isBike(car))return {kind:'car',idle:car.top>40?950:850,
     redline:car.top>40?7500:6200,div:22,gears:[0.22,0.38,0.56,0.76,1.03],
     vol:0.16,lpBase:300,lpRange:1900,
@@ -3476,6 +4147,30 @@ function backfirePop(delay,vol){
   og.gain.exponentialRampToValueAtTime(0.001,t+0.11);
   o.connect(og);og.connect(AC.destination);o.start(t);o.stop(t+0.13);
 }
+/* Full audio-state reset on every vehicle switch (rebuildTaxi):
+   rpm/gear/shift/backfire state cleared and every engine gain
+   ramped to zero with pending automation cancelled, so no chain,
+   wind, exhaust or skid sound from the previous vehicle can linger
+   and the next vehicle's profile is always re-applied from
+   scratch. This matters most after the bicycle, which zeroes the
+   oscillator gains: without clearing profileKey, switching back
+   to the SAME car looked like "profile already applied" and the
+   engine oscillators stayed silent, leaving only noise. */
+function resetEngineSound(){
+  eng.rpm=0;eng.gear=1;eng.shiftT=0;eng.prevThrottle=0;
+  eng.prevSpeed=0;eng.backfireCd=0;eng.profileKey='';
+  if(!AC||!engNodes)return;
+  var t=AC.currentTime;
+  [engineGain,engNodes.exhGain,engNodes.windGain,
+   engNodes.brakeGain,skidGain].forEach(function(g){
+    if(g){g.gain.cancelScheduledValues(t);
+          g.gain.setTargetAtTime(0,t,0.03);}
+  });
+  engNodes.oscs.forEach(function(o){
+    o.gain.gain.cancelScheduledValues(t);
+    o.gain.gain.setTargetAtTime(0,t,0.03);
+  });
+}
 /* car=null (on foot / panel open / not started) fades the engine
    out. Called every frame while driving with live speed/throttle. */
 function updateEngineSound(dt,car,fSpeed,throttle){
@@ -3484,8 +4179,12 @@ function updateEngineSound(dt,car,fSpeed,throttle){
   function set(param,v,tau){param.setTargetAtTime(v,t,tau||0.05);}
   if(!car||muted||G.mode!=='drive'){
     set(engineGain.gain,0,0.12);
+    set(engNodes.exhGain.gain,0,0.05);
+    set(engNodes.windGain.gain,0,0.05);
     set(engNodes.brakeGain.gain,0,0.05);
-    eng.rpm=0;eng.gear=1;eng.prevThrottle=0;
+    if(skidGain)set(skidGain.gain,0,0.05);
+    eng.rpm=0;eng.gear=1;eng.shiftT=0;eng.prevThrottle=0;
+    eng.prevSpeed=0;eng.backfireCd=0;eng.profileKey='';
     return;
   }
   var bicycle=isBike(car)&&car.bikeStyle===0;
@@ -3504,13 +4203,21 @@ function updateEngineSound(dt,car,fSpeed,throttle){
       (0.012+speedRatio*0.11)*pulse*camVol,0.06);
     set(engineGain.gain,speed>0.4?0.85:0,0.1);
     set(engNodes.brakeGain.gain,0,0.05);
-    eng.rpm=0;eng.prevThrottle=throttle;eng.prevSpeed=fSpeed;
+    if(skidGain&&!G.drifting)set(skidGain.gain,0,0.05);
+    /* the oscillators are silenced above, so forget the motor
+       profile: the next car/motorbike must re-apply its harmonic
+       gains even if it is the same vehicle as before the bicycle */
+    eng.rpm=0;eng.gear=1;eng.shiftT=0;eng.backfireCd=0;
+    eng.profileKey='bicycle';
+    eng.prevThrottle=throttle;eng.prevSpeed=fSpeed;
     return;
   }
   var prof=engineProfile(car);
   var key=prof.kind+'/'+car.name;
   if(key!==eng.profileKey){
     eng.profileKey=key;eng.gear=1;eng.rpm=prof.idle;
+    eng.shiftT=0;eng.backfireCd=0;eng.prevThrottle=0;
+    eng.prevSpeed=fSpeed; // no decel/backfire spike from the old vehicle
     engNodes.oscs.forEach(function(o,i){
       set(o.gain.gain,prof.harm[i],0.05);});
   }
@@ -3729,7 +4436,7 @@ var G={
   tx:-75.8,tz:88,tHeading:Math.PI,speed:0,steer:0, // taxi (heading PI = facing -z)
   velX:0,velZ:0,drifting:false,driftScore:0,driftTime:0,driftFxT:0,driftAwardCool:0,
   money:0,shiftMoney:0,shiftSpent:0,trips:0,goal:6,starsTotal:0,
-  carIdx:0,owned:[true,false,false,false,false,false,true,false,false,false],
+  carIdx:0,owned:CARS.map(function(d,i){return i===0||i===BIKE_START;}),
   autoOrder:false,orders:[],ordersOpen:false,autoTimer:0, // Uber-style dispatch
   garageOpen:false,fuelStore:null,windWarned:false,pedalPhase:0,
   fuel:FUEL_TANK,lowFuelWarned:0, // litres left; warning level already shown
@@ -3747,6 +4454,15 @@ var G={
    so tutorial earnings never reach the real save. */
 var TUT={active:false,step:0,snapshot:null,payout:0,carIdx:-1,
   carName:'',carPrice:0,fuelCost:0,fuelLitres:0};
+/* GM showroom mode (hidden, developer only) uses the same snapshot
+   trick as the tutorial: entry snapshots the real progress,
+   saveGame() is muted while it runs, and leaving restores the
+   snapshot — so GM earnings, purchases and fuel never reach the
+   save. Every vehicle is unlocked and money effectively infinite;
+   orders stay available. Regular players drive only vehicles
+   they have bought. */
+var GM={active:false,snapshot:null};
+var pendingDispatchResume=false; // sandbox ended while garage was open
 var CAM_MODES=[{d:11.5,pitch:0.32},{d:17,pitch:0.40},{d:27,pitch:1.12},
   {fp:true,pitch:0.04}]; // first person: driver / rider / on-foot eyes
 var camFrom=new THREE.Vector3(),camEyeFrom=new THREE.Vector3();
@@ -3771,11 +4487,11 @@ function restartCamBlend(){if(isFP()){G.camBlend=0;camFrom.copy(G.camPos);}}
 var SAVE_KEY='taxi-driver-save-v1';
 var hadSave=false;
 function saveGame(){
-  if(TUT.active)return; // tutorial progress is never saved
+  if(TUT.active||GM.active)return; // sandbox progress is never saved
   try{
     if(G.fuelStore)G.fuelStore[G.carIdx]=Math.round(G.fuel*10)/10;
     localStorage.setItem(SAVE_KEY,JSON.stringify({
-      v:4,money:G.money,owned:G.owned,carIdx:G.carIdx,autoOrder:G.autoOrder,
+      v:5,money:G.money,owned:G.owned,carIdx:G.carIdx,autoOrder:G.autoOrder,
       fuel:Math.round(G.fuel*10)/10,fuelStore:G.fuelStore,
       coffeeLeft:Math.round(G.coffeeLeft),onigiriLeft:Math.round(G.onigiriLeft),
       freshTrips:G.freshTrips,oilCan:G.oilCan,savedAt:Date.now()
@@ -3795,7 +4511,10 @@ function loadGame(){
     G.money=Math.floor(data.money);
   /* v4 inserted the mini taxi at index 1, shifting every later
      vehicle by one: remap older saves so owned cars, tanks and the
-     current vehicle stay the ones the player actually had */
+     current vehicle stay the ones the player actually had. v5 only
+     appended the vans at the end, so v4 indices carry over as-is
+     and the shorter owned/fuel lists read the vans as not owned
+     with full tanks. */
   var idxMap=function(i){return (data.v>=4||i===0)?i:i+1;};
   if(Array.isArray(data.owned)){
     // older saves have a shorter owned list (cars only): the rest
@@ -3872,14 +4591,24 @@ function nextCarToBuy(){ // cheapest vehicle not owned yet, car or bike
   });
   return best;
 }
+function walletLabel(){ // wallet text for garage / shop panels
+  if(GM.active)return '錢包 ∞（GM 全解鎖）';
+  return '錢包 $'+G.money;
+}
 function updateStats(){
-  document.getElementById('money').textContent='$'+G.money;
+  document.getElementById('money').textContent=GM.active?'∞（GM）':
+    ('$'+G.money);
   document.getElementById('tripInfo').textContent=
+    GM.active?('GM 已載 '+G.trips+' 趟（不留存）'):
     G.goal===Infinity?('已載 '+G.trips+' 位客人'):('客人 '+G.trips+' / '+G.goal);
   document.getElementById('carInfo').textContent=currentCar().name+'（載客 '+seatsLabel(currentCar())+
-    ' · 小費 x'+currentCar().tipMul+(isBike()?(needsFuel()?' · 省油':' · 不用油'):'')+'）';
+    ' · 小費 x'+currentCar().tipMul+(isBike()?(needsFuel()?' · 省油':' · 不用油'):'')+'）'+
+    (GM.active?' · GM':'');
   var nxt=nextCarToBuy(),goalEl=document.getElementById('nextGoal'),barEl=document.getElementById('goalBar');
-  if(nxt){
+  if(GM.active){
+    goalEl.textContent='GM 模式：全車解鎖，關閉後回到正式存檔';
+    barEl.style.display='none';
+  }else if(nxt){
     var lack=Math.max(0,nxt.price-G.money);
     goalEl.textContent=lack>0?('下一台 '+nxt.name+' $'+nxt.price+'，還差 $'+lack)
                               :('錢夠了！按 B 去車庫買 '+nxt.name);
@@ -3938,7 +4667,7 @@ function updateFuelHUD(){
     G.fuel<=0.01&&carSpeed()<0.6;
   document.getElementById('rescueBtn').style.display=showRescue?'block':'none';
   var showOil=G.started&&!G.panelOpen&&!G.garageOpen&&G.mode==='foot'&&needsFuel()&&
-    G.oilCan>0&&G.fuel<tank-0.5&&dist2d(G.px,G.pz,G.tx,G.tz)<4.6;
+    G.oilCan>0&&G.fuel<tank-0.5&&dist2d(G.px,G.pz,G.tx,G.tz)<currentCar().enterR+0.4;
   document.getElementById('oilBtn').style.display=showOil?'block':'none';
 }
 function nearestFacility(kind,x,z){
@@ -4034,7 +4763,7 @@ function renderFuelPanel(){
   var f=G.currentFacility;
   if(!f)return;
   document.getElementById('fuelTitle').textContent='⛽ '+f.name;
-  document.getElementById('fuelMoney').textContent='錢包 $'+G.money;
+  document.getElementById('fuelMoney').textContent=walletLabel();
   var priceNote=f.district==='ind'?'全城最便宜，聰明！':
     (f.district==='com'?'全城最貴，趕時間才在這裡加。':'價格中間，不貴不便宜。');
   // read the district prices back out of FACILITIES so this line
@@ -4116,7 +4845,7 @@ function renderStorePanel(){
   var f=G.currentFacility;
   if(!f)return;
   document.getElementById('storeTitle').textContent='🏪 '+f.name;
-  document.getElementById('storeMoney').textContent='錢包 $'+G.money;
+  document.getElementById('storeMoney').textContent=walletLabel();
   var eff=effectsText(),effEl=document.getElementById('activeEffects');
   effEl.textContent=eff?('目前效果：'+eff):'';
   effEl.style.display=eff?'block':'none';
@@ -4146,7 +4875,7 @@ function openPanel(kind,fac){
     document.getElementById('fuelOverlay').style.display='grid';}
   else{renderStorePanel();
     document.getElementById('storeOverlay').style.display='grid';}
-  interactAction=null;document.getElementById('interactLabel').classList.remove('show');
+  clearInteractLabels();
   updateFuelHUD();
   if(document.exitPointerLock)document.exitPointerLock();
 }
@@ -4163,7 +4892,7 @@ function interactKey(){
   if(G.mode==='foot'){
     var fac=nearFacility();
     if(fac){openPanel(fac.kind==='gas'?'fuel':'store',fac);return;}
-    if(needsFuel()&&G.oilCan>0&&dist2d(G.px,G.pz,G.tx,G.tz)<4.6&&pourOilCan())return;
+    if(needsFuel()&&G.oilCan>0&&dist2d(G.px,G.pz,G.tx,G.tz)<currentCar().enterR+0.4&&pourOilCan())return;
   }else{
     var gas=nearestFacility('gas',G.tx,G.tz);
     var store=nearestFacility('store',G.tx,G.tz);
@@ -4190,7 +4919,8 @@ function poseSeated(mesh,idx){ // passenger pose for the current vehicle
   }else{ /* car seats: 1 passenger rides the back bench, 2 share
      the bench, 3 split front-1 / rear-2 (first passenger in the
      front passenger seat, clear of the driver's forward view)
-     instead of all three squeezing across the bench. The two-seat
+     instead of all three squeezing across the bench. Vans fill
+     front-1 plus their bench rows (see seat.rows below). The two-seat
      sports car always uses its front passenger seat. Hips sit on
      the cushion (CAR_BODY hip heights) and the shin angle is
      solved per car so the shoes rest flat on the floor carpet,
@@ -4199,17 +4929,35 @@ function poseSeated(mesh,idx){ // passenger pose for the current vehicle
      Person-local: hips y=0.86, thigh 0.44, shin 0.40. */
     var seat=taxi.userData.seat||CAR_BODY[def.style];
     var count=seatedMeshes.length||1;
-    var frontSeat=def.seats<=1||(count===3&&idx===0);
-    var rearCount=count===3?2:count;
-    var rearIdx=count===3?idx-1:idx;
-    var edge=Math.min(0.48,seat.W/2-0.46);
-    var xs=rearCount===1?[edge*0.88]:[edge*0.88,-edge*0.88];
+    var frontSeat,seatX,seatZ,hipY;
+    if(seat.rows){ /* vans: 1-2 passengers take the first bench row;
+       3+ fill front-1, then bench rows front to back, two per row
+       (5 = front+2+2, 7 = front+2+2+2, 9 = front+2+2+2+2) */
+      var spots=[];
+      if(count>=3)spots.push({x:-0.45,z:seat.frontZ,hip:seat.frontHip,front:true});
+      var rest=count-spots.length,xOff=Math.min(0.52,seat.W/2-0.52);
+      for(var ri=0;ri<seat.rows.length&&rest>0;ri++){
+        var take=Math.min(2,rest);
+        if(take===1)spots.push({x:xOff,z:seat.rows[ri],hip:seat.hip});
+        else{spots.push({x:xOff,z:seat.rows[ri],hip:seat.hip});
+             spots.push({x:-xOff,z:seat.rows[ri],hip:seat.hip});}
+        rest-=take;
+      }
+      var spot=spots[Math.min(idx,spots.length-1)];
+      frontSeat=!!spot.front;seatX=spot.x;seatZ=spot.z;hipY=spot.hip;
+    }else{
+      frontSeat=def.seats<=1||(count===3&&idx===0);
+      var rearCount=count===3?2:count;
+      var rearIdx=count===3?idx-1:idx;
+      var edge=Math.min(0.48,seat.W/2-0.46);
+      var xs=rearCount===1?[edge*0.88]:[edge*0.88,-edge*0.88];
+      hipY=frontSeat?seat.frontHip:seat.hip;
+      seatZ=frontSeat?seat.frontZ:seat.benchZ;
+      seatX=frontSeat?-0.45:(xs[rearIdx]||0);
+    }
     var s=seat.scale*(frontSeat?0.97:1);
     mesh.scale.setScalar(s);
     mesh.rotation.set(0,0,0);
-    var hipY=frontSeat?seat.frontHip:seat.hip;
-    var seatZ=frontSeat?seat.frontZ:seat.benchZ;
-    var seatX=frontSeat?-0.45:(xs[rearIdx]||0);
     mesh.position.set(seatX,hipY-0.86*s,seatZ);
     var a=1.42; // thigh: nearly horizontal, knees just below hip level
     var ankleY=seat.floor+0.06;
@@ -4260,6 +5008,7 @@ function poseCarDriver(mesh,def,steer){
 }
 function rebuildTaxi(){
   var def=currentCar();
+  resetEngineSound(); // every switch path (garage, tutorial) lands here
   var wasSeated=seatedMeshes;
   wasSeated.forEach(function(m){if(m.parent)m.parent.remove(m);});
   scene.remove(taxi);
@@ -4278,46 +5027,250 @@ function rebuildTaxi(){
   }
   driverRider.visible=(G.mode==='drive');
   taxi.add(driverRider);
-  wasSeated.forEach(function(m,i){taxi.add(m);poseSeated(m,i);});
+  attachHeadlight(def); // spotlight + ground fan, lit by ENV.headlight
+  applyEnvironment();
+  /* seated passengers are rebuilt for the new vehicle type, so
+     their helmets follow a mid-trip switch: white helmet on a
+     motorbike, no helmet in a car or on the bicycle (reusing the
+     old meshes kept the previous vehicle's helmet state) */
+  if(wasSeated.length&&G.passengers&&
+     G.passengers.length===wasSeated.length){
+    seatedMeshes=G.passengers.map(function(cfg){
+      return isBike(def)
+        ?makeRider(cfg,def.bikeStyle>0?0xf5f5f5:null)
+        :makePerson(cfg);
+    });
+  }else seatedMeshes=wasSeated;
+  seatedMeshes.forEach(function(m,i){taxi.add(m);poseSeated(m,i);});
   restartCamBlend();
 }
 function statBar(label,val,max,text){
   return '<div class="statRow"><span>'+label+'</span><div class="statBar">'+
     '<div class="statFill" style="width:'+clamp(val/max*100,4,100)+'%"></div></div><b>'+text+'</b></div>';
 }
+/* ---------- GM showroom (hidden, developer only, never saved) ----------
+   GM snapshots the real progress on entry and restores it on
+   exit; saveGame() is muted while it runs, so closing the page
+   mid-GM also leaves the formal save untouched. The shift goal
+   is lifted inside GM so a long session is never interrupted by
+   the end-of-shift screen; trips, earnings and shop effects all
+   roll back with the snapshot. Entering/leaving is blocked
+   mid-trip: restoring a smaller vehicle under a passenger would
+   strand the group, so the current fare finishes first. */
+function sandboxSnapshot(){
+  return {money:G.money,owned:G.owned.slice(),carIdx:G.carIdx,
+    fuel:G.fuel,fuelStore:G.fuelStore?G.fuelStore.slice():null,
+    coffeeLeft:G.coffeeLeft,onigiriLeft:G.onigiriLeft,
+    freshTrips:G.freshTrips,oilCan:G.oilCan,
+    shiftMoney:G.shiftMoney,shiftSpent:G.shiftSpent,
+    trips:G.trips,starsTotal:G.starsTotal,goal:G.goal,
+    autoOrder:G.autoOrder};
+}
+function restoreSandbox(snap){
+  G.money=snap.money;G.owned=snap.owned.slice();G.carIdx=snap.carIdx;
+  G.fuelStore=snap.fuelStore?snap.fuelStore.slice()
+    :CARS.map(function(d){return d.tank;});
+  G.fuel=snap.fuel;G.fuelStore[G.carIdx]=snap.fuel;
+  G.coffeeLeft=snap.coffeeLeft;G.onigiriLeft=snap.onigiriLeft;
+  G.freshTrips=snap.freshTrips;G.oilCan=snap.oilCan;
+  G.shiftMoney=snap.shiftMoney;G.shiftSpent=snap.shiftSpent;
+  G.trips=snap.trips;G.starsTotal=snap.starsTotal;G.goal=snap.goal;
+  /* the auto/manual preference is part of the formal progress:
+     toggling it inside test drive / GM must not leak into the save */
+  G.autoOrder=snap.autoOrder===true;
+  G.lowFuelWarned=fuelWarnLevel();
+}
+function tripBusy(){
+  return !!(G.passenger||G.state==='toPickup'||G.state==='boarding'||
+    G.state==='toDest'||G.state==='alighting'||G.state==='settling');
+}
+function sandboxEntryBlocked(what){
+  if(TUT.active){sfx.deny();
+    toast('教學中不能'+what+'，先跳過或完成教學',3200);return true;}
+  if(tripBusy()){sfx.deny();
+    toast('先送完這趟客人，再'+what,3200);return true;}
+  if(G.state==='shiftEnd'){sfx.deny();
+    toast('先選「再上一班」或「繼續開車」，再'+what,3200);return true;}
+  return false;
+}
+function updateModeBanner(){
+  var el=document.getElementById('modeBanner');
+  if(!GM.active){el.classList.remove('show');return;}
+  document.getElementById('modeBannerText').textContent=
+    '🛠️ GM 模式 · 全車解鎖 · 錢無限（不留存）';
+  document.getElementById('modeEndBtn').textContent='關閉 GM';
+  el.classList.add('show');
+}
+/* After GM ends, dispatch resumes with the restored
+   formal auto/manual preference: auto re-arms its timer, manual
+   reopens the order board. If the garage is still open (ending
+   from inside it), the resume waits until the garage closes. */
+function resumeDispatchAfterSandbox(){
+  if(GM.active||TUT.active||G.state!=='idle')return;
+  if(G.garageOpen||G.panelOpen){pendingDispatchResume=true;return;}
+  pendingDispatchResume=false;
+  if(G.ordersOpen){renderOrders();syncOrderUI();return;}
+  if(G.autoOrder){G.autoTimer=Math.max(G.autoTimer,1.2);syncOrderUI();}
+  else openOrdersPanel();
+}
+function sandboxVehicleSwap(){ // shared tail of enter/leave/switch
+  G.velX=0;G.velZ=0;G.speed=0;G.drifting=false;G.driftScore=0;
+  document.getElementById('driftPop').classList.remove('show');
+  rebuildTaxi();
+  updateStats();updateModeBanner();syncOrderUI();updatePrompt();
+  if(G.state==='idle'&&!TUT.active){
+    ensureOrders();if(G.ordersOpen)renderOrders();
+  }
+  if(G.garageOpen)renderGarage();
+}
+function enableGM(){
+  initAudio();
+  if(GM.active)return true;
+  if(sandboxEntryBlocked('開 GM 模式'))return false;
+  GM.snapshot=sandboxSnapshot();
+  GM.active=true;
+  G.money=9999999; // displayed as ∞; purchases just chip at it
+  G.owned=CARS.map(function(){return true;});
+  G.goal=Infinity;
+  sfx.chime();
+  updateStats();updateModeBanner();syncOrderUI();
+  if(G.state==='idle'&&!TUT.active){
+    ensureOrders();if(G.ordersOpen)renderOrders();
+  }
+  if(G.garageOpen)renderGarage();
+  toast('GM 模式開啟：全車解鎖、錢無限，隨便換車試。關閉 GM 後回到正式存檔，GM 期間的錢和車都不留存',5200);
+  return true;
+}
+function disableGM(){
+  if(!GM.active)return true;
+  if(tripBusy()){
+    sfx.deny();toast('先送完這趟客人，再關閉 GM 模式',3200);return false;
+  }
+  restoreSandbox(GM.snapshot);
+  GM.active=false;GM.snapshot=null;
+  sfx.click();
+  sandboxVehicleSwap();
+  saveGame(); // writes the restored formal progress back as-is
+  resumeDispatchAfterSandbox();
+  toast('GM 已關閉，回到正式存檔：錢包 $'+G.money+
+    '，目前'+(isBike()?'騎':'開')+'「'+currentCar().name+'」',4600);
+  return true;
+}
+function toggleGM(){
+  initAudio();
+  if(GM.active)disableGM();else enableGM();
+}
+document.getElementById('modeEndBtn').addEventListener('click',function(){
+  initAudio();
+  disableGM();
+});
+document.getElementById('gmOffBtn').addEventListener('click',function(){
+  initAudio();disableGM();
+});
+/* Hidden GM entry (developer only, nothing visible to players):
+   - URL parameter ?gm=1 (or #gm=1): opens straight into GM garage
+   - keyboard: Ctrl+Shift+G, or tap G three times quickly
+   - touch/mouse: tap the start-screen title (or garage title)
+     five times quickly
+   The same gestures toggle GM off; the GM banner's 關閉 GM button
+   (and the garage button shown only while GM is on) also close it. */
+function gmSecretToggle(){
+  initAudio();
+  if(GM.active){disableGM();return;}
+  var onStart=document.getElementById('startOverlay').style.display!=='none'&&!G.started;
+  if(!enableGM())return;
+  if(onStart){
+    G.started=true;document.body.classList.add('playing');
+    document.getElementById('startOverlay').style.display='none';
+    G.camYaw=G.pHeading;
+    G.camPos.set(G.px-Math.sin(G.camYaw)*9,5,G.pz-Math.cos(G.camYaw)*9);
+    openGarage(); // straight to the showroom: every vehicle unlocked
+    updatePrompt();
+  }
+}
+(function gmSecretKeys(){
+  var taps=[];
+  window.addEventListener('keydown',function(e){
+    if(e.code!=='KeyG'||e.repeat)return;
+    if(e.ctrlKey&&e.shiftKey&&!e.altKey&&!e.metaKey){
+      e.preventDefault();taps=[];gmSecretToggle();return;
+    }
+    if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+    var now=performance.now();
+    taps=taps.filter(function(t){return now-t<1200;});
+    taps.push(now);
+    if(taps.length>=3){taps=[];gmSecretToggle();}
+  });
+})();
+(function gmSecretTaps(){
+  ['startTitle','garageTitle'].forEach(function(id){
+    var el=document.getElementById(id),taps=[];
+    el.addEventListener('click',function(){
+      var now=performance.now();
+      taps=taps.filter(function(t){return now-t<2500;});
+      taps.push(now);
+      if(taps.length>=5){taps=[];gmSecretToggle();}
+    });
+  });
+})();
+if(/(?:^|[?&#])gm=1(?:&|$)/.test(location.search+location.hash)){
+  /* defer until the whole script (scene, save, main loop) is up */
+  setTimeout(function(){if(!GM.active)gmSecretToggle();},60);
+}
 function renderGarage(){
-  document.getElementById('garageMoney').textContent='錢包 $'+G.money;
+  document.getElementById('garageMoney').textContent=walletLabel();
   document.getElementById('garageTutNote').style.display=
     (TUT.active&&TUT.step===2)?'block':'none';
+  document.getElementById('gmOffBtn').style.display=GM.active?'block':'none';
+  var modeNote=document.getElementById('garageModeNote');
+  if(GM.active){
+    modeNote.textContent='🛠️ GM 模式中：全車解鎖、錢無限，隨便換車開。關閉 GM 後回到正式存檔，GM 期間的錢和車都不留存。';
+    modeNote.style.display='block';
+  }else modeNote.style.display='none';
   var grids={car:document.getElementById('carGrid'),
+             van:document.getElementById('vanGrid'),
              bike:document.getElementById('bikeGrid')};
-  grids.car.innerHTML='';grids.bike.innerHTML='';
+  grids.car.innerHTML='';grids.van.innerHTML='';grids.bike.innerHTML='';
   CARS.forEach(function(def,i){
     var card=document.createElement('div');
     card.className='carCard'+(i===G.carIdx?' current':'')+
       ((TUT.active&&TUT.step===2&&i===1)?' tutorialTarget':'');
-    var btnText,btnClass='carBtn',disabled=false;
-    if(i===G.carIdx){btnText='使用中';btnClass+=' currentBtn';disabled=true;}
-    else if(G.owned[i]){btnText='換這台';btnClass+=' owned';}
-    else if(G.money>=def.price){btnText='購買 $'+def.price;}
-    else{btnText='還差 $'+(def.price-G.money);disabled=true;}
+    var gmUnlocked=GM.active&&GM.snapshot&&!GM.snapshot.owned[i];
+    /* main action only: buy it, then drive it — no test drives */
+    var btns='';
+    if(i===G.carIdx){
+      btns='<button class="carBtn currentBtn" disabled>使用中</button>';
+    }else if(G.owned[i]){
+      btns='<button class="carBtn owned" data-act="choose">換這台</button>';
+    }else if(G.money>=def.price){
+      btns='<button class="carBtn" data-act="choose">購買 $'+def.price+'</button>';
+    }else{
+      btns='<button class="carBtn" disabled>還差 $'+(def.price-G.money)+'</button>';
+    }
     var swatch=isBike(def)
       ?'<div class="carSwatch" style="background:'+def.css+'">'+def.icon+'</div>'
       :'<div class="carSwatch carPreview"><canvas width="280" height="92"></canvas></div>';
     var ecoVal=def.tank===0?4:clamp(1/def.fuelMul,1,4);
-    var ecoText=def.tank===0?'不用油':(def.fuelMul<=0.25?'超省油':(def.fuelMul<=0.6?'省油':'普通'));
+    var ecoText=def.tank===0?'不用油':(def.fuelMul<=0.25?'超省油':
+      (def.fuelMul<=0.6?'省油':(def.fuelMul>1.25?'耗油':'普通')));
     card.innerHTML=swatch+
-      '<div class="carName">'+def.name+'</div>'+
+      '<div class="carName">'+def.name+
+      (gmUnlocked?' <span class="carTag">GM 解鎖</span>':'')+'</div>'+
       '<div class="carDesc">'+def.desc+'</div>'+
       statBar('極速',def.top,43,Math.round(def.top*3.6)+' km/h')+
-      statBar('加速',def.accel,27,def.accel>=21?'超快':def.accel>=16?'快':'普通')+
-      statBar('操控',def.grip,13,def.steer>=0.7?'超靈活':(def.grip>=11?'靈活':'穩定'))+
+      statBar('加速',def.accel,27,def.accel>=21?'超快':def.accel>=16?'快':
+        (def.accel<10?'慢':'普通'))+
+      statBar('操控',def.grip,13,def.steer>=0.7?'超靈活':
+        (def.grip>=11?'靈活':(def.steer<=0.44?'笨重':'穩定')))+
       statBar('省油',ecoVal,4,ecoText)+
       statBar('小費',def.tipMul,2,'x'+def.tipMul)+
-      statBar('載客',def.seats,3,seatsLabel(def))+
-      '<button class="'+btnClass+'" '+(disabled?'disabled':'')+'>'+btnText+'</button>';
-    var btn=card.querySelector('button');
-    if(!disabled)btn.addEventListener('click',function(){chooseCar(i);});
+      statBar('載客',def.seats,9,seatsLabel(def))+
+      '<div class="carBtns">'+btns+'</div>';
+    card.querySelectorAll('button[data-act]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        chooseCar(i);
+      });
+    });
     grids[def.kind].appendChild(card);
     if(!isBike(def))drawCarPreview(card.querySelector('canvas'),def);
   });
@@ -4342,7 +5295,9 @@ function chooseCar(i){
     G.money-=def.price;G.owned[i]=true;
     sfx.buy();
     toast('買下「'+def.name+'」！'+(isBike(def)
-      ?'轉彎靈敏又省油，客人坐後座':'小費變 x'+def.tipMul),3400);
+      ?'轉彎靈敏又省油，客人坐後座'
+      :(def.kind==='van'?'能載 '+seatsLabel(def)+'，大團訂單接起來！轉彎慢一點喔'
+        :'小費變 x'+def.tipMul)),3400);
   }else{
     if(isBike(def))sfx.click();else sfx.door();
     toast('換成「'+def.name+'」'+(def.tank===0?'，不用加油！':''),2200);
@@ -4392,6 +5347,10 @@ function closeGarage(){
   document.getElementById('garageOverlay').style.display='none';
   sfx.click();
   if(G.garageFromEnd&&G.state==='shiftEnd'){G.garageFromEnd=false;showEnd();}
+  else if(pendingDispatchResume){
+    resumeDispatchAfterSandbox();
+    if(!G.ordersOpen)lockMouse();
+  }
   else if(!G.ordersOpen)lockMouse();
 }
 function toggleGarage(){if(G.garageOpen)closeGarage();else openGarage();}
@@ -4405,30 +5364,59 @@ document.getElementById('endGarageBtn').addEventListener('click',function(){
 
 /* ---------- Uber-style dispatch ----------
    While empty (state 'idle') the player picks from 4 order cards —
-   passenger count 1-3, pickup, destination, estimated fare — or
+   passenger count 1-9, pickup, destination, estimated fare — or
    switches on auto dispatch, which assigns a random feasible order
    like the old system. Orders expire and are replaced. An order
    whose group is bigger than the vehicle's seats cannot be taken
-   (greyed out with the reason); at least two cards are always
-   feasible for the current vehicle so nobody gets stuck. */
+   (greyed out with the reason — that is the vans' whole selling
+   point); at least two cards are always feasible for the current
+   vehicle so nobody gets stuck. Group orders (4-9 people) are
+   uncommon and usually cross-district with a longer trip, so the
+   big fare is earned over a longer drive. */
 function fareBase(dist,pax){ // +40% per extra passenger
   return Math.round((60+dist*0.55)*(1+0.4*(pax-1))/5)*5;
 }
 function paxSuffix(){return G.paxCount>1?'等'+G.paxCount+'人':'';}
+/* sideways spacing for a waiting / boarding / alighting group:
+   a full 9-person group queues tighter so it still fits the curb */
+function groupOffset(i,n){
+  var sp=n>1?Math.min(0.85,5.4/(n-1)):0;
+  return (i-(n-1)/2)*sp;
+}
+var PAX_ODDS=[[1,.42],[2,.26],[3,.16],[4,.07],[5,.04],
+              [6,.025],[7,.015],[8,.006],[9,.004]];
+function rollPax(maxPax){
+  var pax=1,guard=0;
+  do{
+    var r=Math.random(),acc=0;pax=9;
+    for(var i=0;i<PAX_ODDS.length;i++){
+      acc+=PAX_ODDS[i][1];
+      if(r<acc){pax=PAX_ODDS[i][0];break;}
+    }
+  }while(maxPax&&pax>maxPax&&guard++<40); // feasible replacement card
+  return maxPax?Math.min(pax,maxPax):pax;
+}
 var orderSeq=0;
 function genOrder(maxPax){
-  var from=pick(PLACES),to=pick(PLACES),guard=0;
-  var crossDistrict=Math.random()<0.68;
-  while(guard++<60){
-    to=pick(PLACES);
-    if(to===from)continue;
-    if(crossDistrict&&to.district===from.district)continue;
-    if(dist2d(from.cx,from.cz,to.cx,to.cz)<45)continue;
-    break;
+  var pax=rollPax(maxPax);
+  var from=pick(PLACES),to=null,best=null,bestD=-1,guard=0;
+  var crossDistrict=Math.random()<(pax>=4?0.92:0.68);
+  var minDist=pax>=4?90+(pax-4)*16:45; // big groups travel farther
+  /* big groups: sample several destinations and take the farthest
+     qualifying one, so the trip (and fare) is genuinely longer
+     than a normal order, not just cross-district like most are */
+  var samples=pax>=4?24:80,far=null,farD=-1;
+  while(guard++<samples){
+    var cand=pick(PLACES);
+    if(cand===from)continue;
+    var d=dist2d(from.cx,from.cz,cand.cx,cand.cz);
+    if(d>bestD){bestD=d;best=cand;} // fallback: farthest seen
+    if(crossDistrict&&cand.district===from.district)continue;
+    if(d<minDist)continue;
+    if(pax<4){to=cand;break;}
+    if(d>farD){farD=d;far=cand;}
   }
-  var r=Math.random();
-  var pax=r<0.5?1:(r<0.8?2:3);
-  if(maxPax)pax=Math.min(pax,maxPax);
+  if(!to)to=far||best;
   var pool=PASSENGERS.slice(),cfgs=[];
   for(var i=0;i<pax;i++){
     // clone so each passenger gets their own random hairstyle
@@ -4466,6 +5454,7 @@ function canCancelOrder(){
     G.state==='toDest');
 }
 function syncOrderUI(){
+  document.body.classList.toggle('orders-open',!!G.ordersOpen);
   var autoBtn=document.getElementById('autoBtn');
   autoBtn.textContent='接單：'+(G.autoOrder?'自動':'手動');
   autoBtn.classList.toggle('on',G.autoOrder);
@@ -4483,7 +5472,7 @@ function syncOrderUI(){
   var rescueShowing=G.started&&needsFuel()&&
     ((G.fuel<=0.01&&carSpeed()<0.6)||
      (G.mode==='foot'&&G.oilCan>0&&G.fuel<currentCar().tank-0.5&&
-      dist2d(G.px,G.pz,G.tx,G.tz)<4.6));
+      dist2d(G.px,G.pz,G.tx,G.tz)<currentCar().enterR+0.4));
   var showBtn=G.started&&!TUT.active&&!G.ordersOpen&&!rescueShowing;
   var ob=document.getElementById('orderBtn');
   ob.style.display=showBtn?'block':'none';
@@ -4517,15 +5506,16 @@ function renderOrders(){
       busy?'📱 目前訂單':'📱 訂單';
     document.getElementById('orderSub').textContent=
       '目前車輛：'+currentCar().name+'（載客 '+seatsLabel(currentCar())+
-      '）· 切換自動/手動接單從下一趟生效 · 按 O 收起';
+      '）'+(GM.active?' · GM 模式，車資不留存':'')+
+      ' · 切換自動/手動接單從下一趟生效 · 按 O 收起';
     wrap.style.gridTemplateColumns='1fr';
     var card=document.createElement('div');
     card.className='orderCard'+(busy?' currentOrder':'');
     if(busy){
       var armed=performance.now()<cancelArmUntil;
       card.innerHTML=
-        '<div class="oPax">'+'👤'.repeat(G.paxCount)+' '+G.paxCount+
-          ' 人 · '+G.passenger.name+paxSuffix()+'</div>'+
+        '<div class="oPax">'+(G.paxCount>=4?'👥 大團 · ':'👤'.repeat(G.paxCount)+' ')+
+          G.paxCount+' 人 · '+G.passenger.name+paxSuffix()+'</div>'+
         '<div class="oRoute">'+G.pickup.districtName+'・'+G.pickup.name+
           ' → '+G.dest.districtName+'・'+G.dest.name+'</div>'+
         '<div class="oMeta">'+currentOrderStatus()+
@@ -4552,7 +5542,8 @@ function renderOrders(){
   document.getElementById('orderTitle').textContent='📱 新訂單';
   document.getElementById('orderSub').textContent=
     '目前車輛：'+currentCar().name+'（載客 '+seatsLabel(currentCar())+
-    '）· 人越多車資越高 · '+(G.autoOrder
+    '）'+(GM.active?' · GM 模式，車資不留存':'')+
+    ' · 人越多車資越高 · '+(G.autoOrder
       ?'⏸ 自動派單暫停中，收起面板才恢復'
       :'訂單逾時自動換新');
   wrap.style.gridTemplateColumns='';
@@ -4561,7 +5552,7 @@ function renderOrders(){
     var card=document.createElement('div');
     card.className='orderCard'+(ok?'':' noSeat');
     card.dataset.oid=o.id;
-    var paxIcons='👤'.repeat(o.pax);
+    var paxIcons=o.pax>=4?'👥 大團 ·':'👤'.repeat(o.pax);
     card.innerHTML=
       '<div class="oPax">'+paxIcons+' '+o.pax+' 人 · '+o.cfgs[0].name+
         (o.pax>1?'等'+o.pax+'人':'')+'</div>'+
@@ -4611,11 +5602,13 @@ function updateCurrentOrderCard(){ // live distance + abandon confirm state
   }
 }
 function openOrdersPanel(){
+  if(TUT.active)return false;
   ensureOrders();renderOrders();
   G.ordersOpen=true;
   document.getElementById('orderPanel').style.display='block';
   if(document.exitPointerLock)document.exitPointerLock();
-  syncOrderUI();
+  syncOrderUI();updatePrompt();
+  return true;
 }
 function hideOrdersPanel(lock,resume){
   G.ordersOpen=false;
@@ -4626,19 +5619,22 @@ function hideOrdersPanel(lock,resume){
     G.autoTimer=Math.max(G.autoTimer,1.2);
     toast('自動接單恢復，準備派單…',1800);
   }
-  syncOrderUI();
+  syncOrderUI();updatePrompt();
   if(lock)lockMouse();
 }
 function toggleOrdersPanel(){
   if(TUT.active)return;
-  /* O works in auto mode too: opening the board pauses dispatch,
-     so switching to manual is never a race against the timer */
-  if(!G.started||G.state!=='idle'||G.garageOpen||G.panelOpen)return;
+  /* O works in every state (mid-trip it shows the current order
+     and the auto/manual switch for the next trip) and in auto
+     mode too: opening the board pauses dispatch, so switching to
+     manual is never a race against the timer */
+  if(!G.started||G.garageOpen||G.panelOpen)return;
   initAudio();sfx.click();
   if(G.ordersOpen)hideOrdersPanel(true,true);else openOrdersPanel();
 }
 function setAutoOrder(v){
-  G.autoOrder=v;saveGame();
+  if(TUT.active){sfx.deny();toast('教學中先照目標走，結束教學再切換接單方式',3000);return;}
+  G.autoOrder=v;saveGame(); // muted in GM; snapshot restores the preference
   if(G.state==='idle'){
     if(v){
       if(G.ordersOpen){ // board open = dispatch stays paused
@@ -4650,6 +5646,7 @@ function setAutoOrder(v){
     else{toast('手動接單：挑一張訂單吧',2400);openOrdersPanel();}
   }else{
     toast(v?'自動接單開啟（下一趟生效）':'手動接單（下一趟挑單）',2400);
+    if(G.ordersOpen)renderOrders();
   }
   syncOrderUI();
 }
@@ -4657,15 +5654,14 @@ function beginIdle(delay,quiet){
   G.state='idle';G.passenger=null;G.passengers=[];G.paxCount=0;
   G.pickup=null;G.dest=null;G.route=null;
   if(TUT.active){ // tutorial steps drive the flow, not dispatch
-    G.ordersOpen=false;
+    G.ordersOpen=false;G.autoTimer=0;
     document.getElementById('orderPanel').style.display='none';
-    updateStats();syncOrderUI();return;
+    updateStats();syncOrderUI();updatePrompt();return;
   }
   ensureOrders();
   if(G.autoOrder){
-    G.ordersOpen=false;
-    document.getElementById('orderPanel').style.display='none';
-    G.autoTimer=delay||1.4;
+    if(G.ordersOpen){renderOrders();} // board open: dispatch stays paused
+    else G.autoTimer=delay||1.4;
   }else{
     openOrdersPanel();
     if(!quiet)sfx.chime();
@@ -4720,7 +5716,13 @@ document.getElementById('cancelBtn').addEventListener('click',function(){
 });
 function updateOrders(dt){
   if(!G.started||TUT.active)return;
-  if(G.state!=='idle'){syncOrderUI();return;}
+  if(G.state!=='idle'){
+    if(G.ordersOpen){
+      if(ordersRenderedState!==G.state)renderOrders();
+      else updateCurrentOrderCard();
+    }
+    syncOrderUI();return;
+  }
   ensureOrders();
   if(G.autoOrder){
     if(G.ordersOpen){ // board open: dispatch (and card expiry) paused
@@ -4748,7 +5750,8 @@ function updateOrders(dt){
   syncOrderUI();
 }
 document.getElementById('autoBtn').addEventListener('click',function(){
-  initAudio();sfx.click();setAutoOrder(!G.autoOrder);
+  initAudio();
+  sfx.click();setAutoOrder(!G.autoOrder);
 });
 document.getElementById('orderAutoBtn').addEventListener('click',function(){
   initAudio();sfx.click();setAutoOrder(!G.autoOrder);
@@ -4757,7 +5760,8 @@ document.getElementById('orderCloseBtn').addEventListener('click',function(){
   initAudio();sfx.click();hideOrdersPanel(true,true);
 });
 document.getElementById('orderBtn').addEventListener('click',function(){
-  initAudio();sfx.click();openOrdersPanel();
+  initAudio();
+  sfx.click();openOrdersPanel();
 });
 
 function spawnPassenger(order){
@@ -4767,7 +5771,7 @@ function spawnPassenger(order){
   var rx=from.fz,rz=-from.fx; // right-hand side when facing the road
   cfgs.forEach(function(cfg,i){
     var mesh=makePerson(cfg);
-    var off=(i-(cfgs.length-1)/2)*0.85;
+    var off=groupOffset(i,cfgs.length);
     mesh.position.set(from.cx+rx*off,0.06,from.cz+rz*off);
     mesh.rotation.y=from.faceAngle; // face the road, waiting at the curb
     if(Math.random()<(i===0?0.6:0.3)){
@@ -4812,7 +5816,7 @@ function tryEnterExit(){
   if(G.state==='boarding'||G.state==='alighting')return; // wait for the passenger
   initAudio();
   if(G.mode==='foot'){
-    if(dist2d(G.px,G.pz,G.tx,G.tz)<4.2){
+    if(dist2d(G.px,G.pz,G.tx,G.tz)<currentCar().enterR){
       G.mode='drive';G.velX=0;G.velZ=0;G.speed=0;player.visible=false;
       if(isBike())sfx.click();else sfx.door();
       if(driverRider)driverRider.visible=true;
@@ -4839,93 +5843,127 @@ function tryEnterExit(){
   }
   updatePrompt();
 }
-/* Floating interaction label: the key + action ride on the object
+/* Floating interaction labels: the key + action ride on the object
    you would use (car door, fuel pump, shop counter) instead of a
    big button at the bottom of the screen. updatePrompt decides
    WHAT is offered; positionInteractLabel (called after the camera
-   moves, every frame) pins it to the object's screen position.
-   The label itself is the tap target on touch screens, where the
-   key cap becomes a tap icon. */
-var interactAction=null; // {kind:'enter'|'exit'|'gas'|'store',fac}
-document.getElementById('interactLabel').addEventListener('click',function(){
-  var fac=nearFacility();
-  if(fac&&G.mode==='foot')openPanel(fac.kind==='gas'?'fuel':'store',fac);
-  else tryEnterExit();
+   moves, every frame) pins each label to its object's screen
+   position. The label itself is the tap target on touch screens,
+   where the key cap becomes a tap icon. Two labels can show at
+   once — parked at a pump on foot, 加油 (on the pump) and 上車
+   (on the car door) are both offered, instead of the pump label
+   hiding the way back into the car. The order board opening does
+   not hide them either. */
+var interactActions=[null,null]; // {kind:'enter'|'exit'|'gas'|'store',fac}
+var interactAction=null; // primary action, kept for older callers
+function interactLabelEls(){
+  return [document.getElementById('interactLabel'),
+          document.getElementById('interactLabel2')];
+}
+function clearInteractLabels(){
+  interactActions=[null,null];interactAction=null;
+  interactLabelEls().forEach(function(el){el.classList.remove('show');});
+}
+interactLabelEls().forEach(function(el,slot){
+  el.addEventListener('click',function(){
+    var act=interactActions[slot];
+    if(!act)return;
+    if((act.kind==='gas'||act.kind==='store')&&G.mode==='foot')
+      openPanel(act.kind==='gas'?'fuel':'store',act.fac);
+    else tryEnterExit();
+  });
 });
 function updatePrompt(){
-  var label=document.getElementById('interactLabel');
-  function setLabel(key,text,kind,fac){
+  var labels=interactLabelEls();
+  var next=[null,null];
+  function setLabel(slot,key,text,kind,fac){
     var touch=document.body.classList.contains('touch');
     var keyTxt=touch?'👆':key;
-    var keyEl=document.getElementById('interactKey');
-    var txtEl=document.getElementById('interactText');
+    var keyEl=labels[slot].querySelector('.interactKey');
+    var txtEl=labels[slot].querySelector('.interactText');
     if(keyEl._hudTxt!==keyTxt){keyEl._hudTxt=keyTxt;keyEl.textContent=keyTxt;}
     if(txtEl._hudTxt!==text){txtEl._hudTxt=text;txtEl.textContent=text;}
-    interactAction={kind:kind,fac:fac||null};
-    label.classList.add('show');
+    next[slot]={kind:kind,fac:fac||null};
+    labels[slot].classList.add('show');
   }
-  if(!G.started||G.panelOpen||G.garageOpen||G.ordersOpen){
-    interactAction=null;label.classList.remove('show');return;
+  if(!G.started||G.panelOpen||G.garageOpen){
+    clearInteractLabels();return;
   }
   var fac=nearFacility();
+  var canEnter=G.mode==='foot'&&
+    dist2d(G.px,G.pz,G.tx,G.tz)<currentCar().enterR;
   if(fac){
-    if(fac.kind==='gas')setLabel('E','加油','gas',fac);
-    else setLabel('E','購買','store',fac);
-  }else if(G.mode==='foot'&&dist2d(G.px,G.pz,G.tx,G.tz)<4.2){
-    setLabel('F',isBike()?'騎上車':'上車','enter');
-  }else if(G.mode==='drive'&&carSpeed()<0.6&&G.state!=='boarding'&&G.state!=='alighting'){
-    setLabel('F','下車','exit');
-  }else{
-    interactAction=null;label.classList.remove('show');
+    if(fac.kind==='gas')setLabel(0,'E','加油','gas',fac);
+    else setLabel(0,'E','購買','store',fac);
+    if(canEnter)setLabel(1,'F',isBike()?'騎上車':'上車','enter');
+  }else if(canEnter){
+    setLabel(0,'F',isBike()?'騎上車':'上車','enter');
+  }else if(G.mode==='drive'&&carSpeed()<0.6&&
+           G.state!=='boarding'&&G.state!=='alighting'){
+    setLabel(0,'F','下車','exit');
   }
+  labels.forEach(function(el,slot){
+    if(!next[slot])el.classList.remove('show');
+  });
+  interactActions=next;
+  interactAction=next[0];
 }
 var _labelV=null;
-function positionInteractLabel(){
-  if(!interactAction)return;
-  var label=document.getElementById('interactLabel');
-  var p=null;
-  if(interactAction.kind==='gas'||interactAction.kind==='store'){
-    var f=interactAction.fac;
-    if(interactAction.kind==='gas'){
+function interactAnchor(act){
+  if(act.kind==='gas'||act.kind==='store'){
+    var f=act.fac;
+    if(act.kind==='gas'){
       /* pin to whichever of the two pumps the player is nearer */
       var dx=G.px-f.x,dz=G.pz-f.z;
       var lx=dx*Math.cos(f.ry)-dz*Math.sin(f.ry);
-      p=facPoint(f,lx<0?-2.7:2.7,1.0);p.y=2.05;
-    }else{
-      p=facPoint(f,-3.4,3.0);p.y=1.85; // above the service counter
+      var gp=facPoint(f,lx<0?-2.7:2.7,1.0);gp.y=2.05;return gp;
     }
-  }else if(isBike()){
-    p=taxi.localToWorld(new THREE.Vector3(0,1.62,-0.10));
-  }else{
-    var sp=CAR_BODY[currentCar().style];
-    if(interactAction.kind==='exit'&&isFP()){
-      /* first person: the door is beside the camera, so the label
-         sits on the dashboard instead */
-      p=taxi.localToWorld(new THREE.Vector3(0,sp.belt+0.34,sp.dashZ-0.05));
-    }else{
-      var side=1; // driver door for getting out
-      if(interactAction.kind==='enter'){
-        /* whichever door the player is standing at */
-        var ddx=G.px-G.tx,ddz=G.pz-G.tz;
-        var localX=ddx*Math.cos(G.tHeading)-ddz*Math.sin(G.tHeading);
-        side=localX>=0?1:-1;
-      }
-      p=taxi.localToWorld(new THREE.Vector3(
-        side*(sp.W/2+0.14),sp.belt+0.42,0.05));
-    }
+    var sp2=facPoint(f,-3.4,3.0);sp2.y=1.85; // above the counter
+    return sp2;
   }
-  if(!_labelV)_labelV=new THREE.Vector3();
-  _labelV.set(p.x,p.y,p.z).project(camera);
-  var behind=_labelV.z>1;
-  var sx=(_labelV.x*0.5+0.5)*window.innerWidth;
-  var sy=(-_labelV.y*0.5+0.5)*window.innerHeight;
-  if(behind){sx=window.innerWidth-sx;sy=window.innerHeight-120;}
-  /* keep the label (and its tap target) on screen even when the
-     object is at the frame edge */
-  sx=clamp(sx,76,window.innerWidth-76);
-  sy=clamp(sy,84,window.innerHeight-64);
-  label.style.transform='translate(-50%,-100%) translate('+
-    sx.toFixed(1)+'px,'+sy.toFixed(1)+'px)';
+  if(isBike())return taxi.localToWorld(new THREE.Vector3(0,1.62,-0.10));
+  var sp=CAR_BODY[currentCar().style];
+  if(act.kind==='exit'&&isFP()){
+    /* first person: the door is beside the camera, so the label
+       sits on the dashboard instead */
+    return taxi.localToWorld(
+      new THREE.Vector3(0,sp.belt+0.34,sp.dashZ-0.05));
+  }
+  var side=1; // driver door for getting out
+  if(act.kind==='enter'){
+    /* whichever door the player is standing at */
+    var ddx=G.px-G.tx,ddz=G.pz-G.tz;
+    var localX=ddx*Math.cos(G.tHeading)-ddz*Math.sin(G.tHeading);
+    side=localX>=0?1:-1;
+  }
+  return taxi.localToWorld(new THREE.Vector3(
+    side*(sp.W/2+0.14),sp.belt+0.42,sp.frontZ+0.05));
+}
+function positionInteractLabel(){
+  var labels=interactLabelEls(),placed=[];
+  interactActions.forEach(function(act,slot){
+    if(!act)return;
+    var p=interactAnchor(act);
+    if(!_labelV)_labelV=new THREE.Vector3();
+    _labelV.set(p.x,p.y,p.z).project(camera);
+    var behind=_labelV.z>1;
+    var sx=(_labelV.x*0.5+0.5)*window.innerWidth;
+    var sy=(-_labelV.y*0.5+0.5)*window.innerHeight;
+    if(behind){sx=window.innerWidth-sx;sy=window.innerHeight-120;}
+    /* keep the label (and its tap target) on screen even when the
+       object is at the frame edge */
+    sx=clamp(sx,76,window.innerWidth-76);
+    sy=clamp(sy,84,window.innerHeight-64);
+    /* two labels near each other (pump beside the car door):
+       stack the second one above the first instead of overlapping */
+    placed.forEach(function(q){
+      if(Math.abs(sx-q.x)<132&&Math.abs(sy-q.y)<58)
+        sy=clamp(q.y-58,84,window.innerHeight-64);
+    });
+    placed.push({x:sx,y:sy});
+    labels[slot].style.transform='translate(-50%,-100%) translate('+
+      sx.toFixed(1)+'px,'+sy.toFixed(1)+'px)';
+  });
 }
 
 /* collision: circle vs OBB / circle colliders, returns push-out */
@@ -5108,7 +6146,7 @@ function updateTaxi(dt){
   var speedFactor=1/(1+Math.max(0,Math.abs(fSpeed)-5)*
     (wantDrift?car.steerFade*0.7:car.steerFade));
   var steerTarget=steerIn*car.steer*speedFactor;
-  G.steer=lerp(G.steer,steerTarget,1-Math.exp(-(isBike(car)?14:11)*dt));
+  G.steer=lerp(G.steer,steerTarget,1-Math.exp(-car.steerRate*dt));
   if(Math.abs(G.steer)<0.0005&&steerIn===0)G.steer=0;
 
   if(locked){
@@ -5123,13 +6161,15 @@ function updateTaxi(dt){
       if(engineOn){
         // W: accelerate forward; while reversing it brakes first
         var taper=fSpeed>0?clamp(1-Math.pow(fSpeed/car.top,2)*0.55,0.25,1):1;
-        fSpeed+=car.accel*throttle*dt*(fSpeed<0?2.2:taper);
+        fSpeed+=car.accel*throttle*dt*(fSpeed<0?2.2:taper)*
+          (fSpeed<0?ENV.brakeMul:(1-0.12*ENV.rain));
       }else if(fSpeed<0){
-        fSpeed=Math.min(0,fSpeed+car.brake*throttle*dt); // braking still works
+        fSpeed=Math.min(0,fSpeed+car.brake*ENV.brakeMul*throttle*dt); // braking still works (longer in rain)
       }
     }else if(throttle<0){
       // S (GTA): brake while moving forward, then keep holding to reverse
-      if(fSpeed>0)fSpeed=Math.max(0,fSpeed-car.brake*Math.abs(throttle)*dt);
+      if(fSpeed>0)fSpeed=Math.max(0,
+        fSpeed-car.brake*ENV.brakeMul*Math.abs(throttle)*dt); // rain: longer braking distance
       else if(engineOn)fSpeed-=(isBike(car)?6:10)*Math.abs(throttle)*dt; // bikes back up slowly
     }
     // burn fuel while the engine is actually working
@@ -5160,7 +6200,8 @@ function updateTaxi(dt){
     }
     if(driftHeld&&!wantDrift){
       // space at low speed / no steering = plain handbrake stop
-      fSpeed-=Math.sign(fSpeed)*Math.min(Math.abs(fSpeed),18*dt);
+      fSpeed-=Math.sign(fSpeed)*Math.min(Math.abs(fSpeed),
+        18*ENV.brakeMul*dt);
     }
     if(wantDrift){
       // drifting scrubs a little speed but keeps the slide going
@@ -5175,7 +6216,7 @@ function updateTaxi(dt){
 
   // tire grip kills sideways slide at the rear axle;
   // space at speed drops rear grip = the tail steps out (drift)
-  var grip=wantDrift?car.driftGrip:car.grip;
+  var grip=(wantDrift?car.driftGrip:car.grip)*ENV.gripMul; // wet road
   rSpeed*=Math.exp(-grip*dt);
   if(Math.abs(rSpeed)<0.03)rSpeed=0;
 
@@ -5184,7 +6225,8 @@ function updateTaxi(dt){
   if(Math.abs(fSpeed)>0.05&&!locked){
     yawRate=fSpeed/WB*Math.tan(G.steer);
     if(wantDrift)yawRate*=1.18;
-    var aLatMax=wantDrift?21:(11+car.grip*0.4+(isBike(car)?2:0));
+    var aLatMax=(wantDrift?21:(11+car.grip*0.4+(isBike(car)?2:0)))*
+      ENV.gripMul;
     var maxYaw=aLatMax/Math.max(Math.abs(fSpeed),1);
     yawRate=clamp(yawRate,-maxYaw,maxYaw);
   }
@@ -5255,20 +6297,22 @@ function updateTaxi(dt){
     G.tz=clamp(G.tz,BOUND_Z_MIN,BOUND_Z_MAX);
     registerHit(totalSpeed);G.velX*=0.3;G.velZ*=0.3;G.speed*=0.3;
   }
-  // building collision, two circles (front + rear axle);
-  // two-wheelers are narrow and lose more speed in a hit
+  // building collision, circles along the body (front + rear axle;
+  // the long vans get extra circles so their ends cannot clip
+  // through buildings); two-wheelers are narrow and lose more
+  // speed in a hit
   var impact=totalSpeed,hitKeep=isBike(car)?0.18:0.32;
-  [WB/2,-WB/2].forEach(function(off){
+  (car.collOffsets||[WB/2,-WB/2]).forEach(function(off){
     var cx=G.tx+fx*off,cz=G.tz+fz*off;
-    var c=collideCircle(cx,cz,isBike(car)?0.55:1.15);
+    var c=collideCircle(cx,cz,car.collR);
     if(c.hit){
       G.tx+=c.x-cx;G.tz+=c.z-cz;
       if(impact>2.5){registerHit(impact);G.velX*=hitKeep;G.velZ*=hitKeep;G.speed*=hitKeep;}
       else{G.velX*=0.7;G.velZ*=0.7;G.speed*=0.7;}
     }
   });
-  // traffic collision
-  var trafficR=isBike(car)?2.7:3.6;
+  // traffic collision (radius grows with the vehicle's length)
+  var trafficR=car.trafficR;
   traffic.forEach(function(t){
     var d=dist2d(G.tx,G.tz,t.x,t.z);
     if(d<trafficR&&d>0.01){
@@ -5406,7 +6450,7 @@ function updateFlow(dt){
     var allIn=true;
     passengerMeshes.forEach(function(mesh,i){
       if(mesh.userData.done)return;
-      var off=(i-(passengerMeshes.length-1)/2)*0.85;
+      var off=groupOffset(i,passengerMeshes.length);
       var gx=dp.x+fx*off,gz=dp.z+fz*off;
       var pp=mesh.position;
       var dd=dist2d(pp.x,pp.z,gx,gz);
@@ -5446,7 +6490,7 @@ function updateFlow(dt){
       var dp2=doorPoint();
       var fx2=Math.sin(G.tHeading),fz2=Math.cos(G.tHeading);
       passengerMeshes.forEach(function(mesh,i){
-        var off=(i-(passengerMeshes.length-1)/2)*0.85;
+        var off=groupOffset(i,passengerMeshes.length);
         mesh.position.set(dp2.x+fx2*off,0.1,dp2.z+fz2*off);
         mesh.visible=true;mesh.userData.stage=0;mesh.userData.done=false;
       });
@@ -5459,7 +6503,7 @@ function updateFlow(dt){
     passengerMeshes.forEach(function(mesh,i){
       if(mesh.userData.done){animatePerson(mesh,0,dt,false);return;}
       allOut=false;
-      var off=(i-(passengerMeshes.length-1)/2)*0.85;
+      var off=groupOffset(i,passengerMeshes.length);
       // first step onto the sidewalk curb point, then head for the door
       var gx,gz,arriveR;
       if(mesh.userData.stage===0){gx=G.dest.cx+rx*off;gz=G.dest.cz+rz*off;arriveR=0.8;}
@@ -5563,7 +6607,8 @@ function nextManeuver(){
 function finishTrip(){
   var base=fareBase(G.tripDist,G.paxCount);
   var timeRatio=clamp(1-(G.tripTime-G.parTime*0.55)/(G.parTime*0.9),0,1);
-  var tipMul=currentCar().tipMul*(G.coffeeLeft>0?1.3:1)*(G.freshTrips>0?1.1:1);
+  var tipMul=currentCar().tipMul*(G.coffeeLeft>0?1.3:1)*
+    (G.freshTrips>0?1.1:1)*ENV.tipMul; // rain: slightly higher tips
   var tip=Math.round((timeRatio*45+(G.comfort/100)*35)*tipMul/5)*5;
   if(G.comfort<45)tip=0;
   if(TUT.active&&TUT.step===1)tip=4000-base; // the rich man's huge tip
@@ -5581,17 +6626,20 @@ function finishTrip(){
   if(TUT.active&&TUT.step===1)bonusNotes.push('大富翁豪爽小費');
   if(G.coffeeLeft>0)bonusNotes.push('咖啡提神 +30%');
   if(G.freshTrips>0)bonusNotes.push('芳香劑 +10%');
+  if(ENV.rain>0.35)bonusNotes.push('🌧️ 雨天 +'+
+    Math.round((ENV.tipMul-1)*100)+'%');
   document.getElementById('fareDetail').textContent='車資 $'+base+
     (G.paxCount>1?'（'+G.paxCount+' 人 +'+(40*(G.paxCount-1))+'%）':'')+(tip>0
     ?'　小費 $'+tip+(bonusNotes.length?'（'+bonusNotes.join('、')+'）':'')
-    :'　（沒有小費）');
+    :'　（沒有小費）')+
+    (GM.active?'　（GM 模式不留存）':'');
   if(G.freshTrips>0){
     G.freshTrips--;
     if(G.freshTrips===0)
       setTimeout(function(){toast('🌸 芳香劑用完了，去便利商店再買一瓶吧',3600);},3800);
   }
   var nxt=nextCarToBuy();
-  if(nxt&&G.money>=nxt.price&&G.money-total<nxt.price)
+  if(!GM.active&&nxt&&G.money>=nxt.price&&G.money-total<nxt.price)
     setTimeout(function(){toast('錢夠買「'+nxt.name+'」了！按 B 開車庫',3600);sfx.chime();},1600);
   pop.classList.add('show');
   setTimeout(function(){pop.classList.remove('show');},3400);
@@ -6253,7 +7301,7 @@ function updateCamera(dt){
         .applyAxisAngle(new THREE.Vector3(0,1,0),G.tHeading);
     }else{
       eye=taxi.localToWorld(new THREE.Vector3(0.45,
-        taxi.userData.eyeY||1.34,0.02));
+        taxi.userData.eyeY||1.34,taxi.userData.eyeZ||0.02));
       camera.up.set(0,1,0);
       camRoll=lerp(camRoll,0,1-Math.exp(-6*dt));
     }
@@ -6277,7 +7325,7 @@ function updateCamera(dt){
   }else{
     camera.up.set(0,1,0);
     camRoll=lerp(camRoll,0,1-Math.exp(-6*dt));
-    var radius=G.mode==='drive'?cm.d*(isBike()?0.82:1):cm.d*0.72;
+    var radius=G.mode==='drive'?cm.d*currentCar().camMul:cm.d*0.72;
     var horiz=Math.cos(G.camPitch)*radius;
     var desired=new THREE.Vector3(
       focus.x-Math.sin(G.camYaw)*horiz,
@@ -6293,8 +7341,9 @@ function updateCamera(dt){
     }
     camera.lookAt(focus.x+Math.sin(G.camYaw)*1.2,1.6,focus.z+Math.cos(G.camYaw)*1.2);
   }
-  // sun follows focus for shadows
-  sun.position.set(focus.x+55,80,focus.z+30);
+  // sun/moon follows focus for shadows, along the ENV direction
+  sun.position.set(focus.x+ENV.sunDir.x*95,
+    Math.max(18,ENV.sunDir.y*95),focus.z+ENV.sunDir.z*95);
   sun.target.position.set(focus.x,0,focus.z);
 }
 
@@ -6323,6 +7372,11 @@ function frame(now){
   requestAnimationFrame(frame);
   var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
   try{
+    /* day/night + weather: time only flows while playing (menus
+       pause it, like the shop timers); rain still renders */
+    updateEnvironment((G.garageOpen||G.panelOpen)?0:dt,
+      G.mode==='drive'?{x:G.tx,z:G.tz}:{x:G.px,z:G.pz},
+      G.started&&!G.garageOpen&&!G.panelOpen);
     if(G.garageOpen||G.panelOpen){
       updateEngineSound(dt,null,0,0);
       renderer.render(scene,camera);
@@ -6354,7 +7408,7 @@ function frame(now){
     if(G.started)updateZone(dt);
     updateSmoke(dt);
     updateMarks(dt);
-    clouds.forEach(function(c){c.position.x+=dt*1.1;if(c.position.x>260)c.position.x=-260;});
+    clouds.forEach(function(c){c.position.x+=dt*(1.1+ENV.rain*3.2);if(c.position.x>260)c.position.x=-260;});
     updateCamera(dt);
     positionInteractLabel();
     mapTimer-=dt;
@@ -6427,6 +7481,9 @@ function resetToStartPose(){
 }
 function startTutorial(){
   if(TUT.active)return;
+  if(GM.active){
+    toast('先關閉 GM 模式，再進教學模式',3200);return;
+  }
   if(G.passenger||G.state==='toPickup'||G.state==='boarding'||
      G.state==='toDest'||G.state==='alighting'||G.state==='settling'){
     toast('先送完這趟客人，再進教學模式',3200);return;
