@@ -40,10 +40,11 @@
 
   #timeBox { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; padding: 7px 12px; text-align: right; min-width: 132px; }
   #raceTime { font-size: 24px; font-weight: 700; line-height: 1.1; }
-  #bestLap { font-size: 12.5px; color: #a9c6b6; font-weight: 500; }
+  #bestLap, #trackBest { font-size: 12.5px; color: #a9c6b6; font-weight: 500; }
   #bestLap b { color: #ffd75e; font-weight: 700; }
+  #trackBest b { color: #8fe9ff; font-weight: 700; }
 
-  #mapBox { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 74px); right: 12px; padding: 6px; }
+  #mapBox { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 94px); right: 12px; padding: 6px; }
   #minimap { display: block; width: 118px; height: 118px; }
 
   /* speed + nitro + slipstream, centred low so the eye catches them
@@ -170,7 +171,7 @@
     #raceTime { font-size: 20px; }
     #timeBox { min-width: 112px; }
     #minimap { width: 92px; height: 92px; }
-    #mapBox { top: calc(max(10px, env(safe-area-inset-top)) + 66px); }
+    #mapBox { top: calc(max(10px, env(safe-area-inset-top)) + 86px); }
     #speedBox {
       gap: 11px; padding: 7px 13px 9px;
       bottom: calc(100px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -238,6 +239,8 @@
   }
   .swatches button.sel { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.45), inset 0 0 0 2px rgba(0,0,0,.25); }
   .tuneDesc { margin-top: 6px; font-size: 12.5px; color: #9db8aa; line-height: 1.45; }
+  #trackRecord { margin-top: 7px; font-size: 12.5px; font-weight: 700; color: #8fe9ff; line-height: 1.45; }
+  #recordNote { margin-top: 12px; text-align: center; font-size: 13.5px; font-weight: 700; color: #8fe9ff; line-height: 1.55; }
   .bigBtn {
     display: block; width: 100%; margin-top: 20px; min-height: 56px; border: 0; border-radius: 13px;
     background: linear-gradient(180deg, #17c964, #009444); color: #fff; font-family: inherit;
@@ -304,7 +307,8 @@
   </div>
   <div id="timeBox" class="plate">
     <div id="raceTime" class="num">0:00.0</div>
-    <div id="bestLap">最佳單圈 <b class="num">--:--.-</b></div>
+    <div id="bestLap">本場最佳 <b class="num">--:--.-</b></div>
+    <div id="trackBest">本機最佳 <b class="num">--:--.-</b></div>
   </div>
   <div id="mapBox" class="plate"><canvas id="minimap" width="236" height="236"></canvas></div>
   <div id="topBtns">
@@ -366,7 +370,9 @@
       <button data-v="1">海岸高速</button>
       <button data-v="2">森林蛇行</button>
       <button data-v="3">夕陽峽谷</button>
+      <button data-v="4">鈴鹿風格</button>
     </div>
+    <div id="trackRecord">尚無本機紀錄，跑完一圈後自動記錄</div>
     <div class="optRow">
       <div>
         <div class="optLabel">對手難度</div>
@@ -428,8 +434,9 @@
     <div id="finishPos" class="num">1<small> / 6 名</small></div>
     <div class="statRow">
       <div><span>總時間</span><b class="num" id="finTime">0:00.0</b></div>
-      <div><span>最佳單圈</span><b class="num" id="finBest">--:--.-</b></div>
+      <div><span>本場最佳單圈</span><b class="num" id="finBest">--:--.-</b></div>
     </div>
+    <div id="recordNote"></div>
     <table class="rank" id="rankTable"></table>
     <button class="bigBtn" id="againBtn">再來一場</button>
     <button class="ghostBtn" id="menuBtn">回主選單</button>
@@ -456,6 +463,67 @@ function fmtTime(t) {
   return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
 }
 function $(id) { return document.getElementById(id); }
+
+/* ================= Local track records =================
+   Best lap per track, plus best finishing time per track and lap
+   count, kept only in this browser via localStorage. Every access
+   is guarded: private browsing, file:// restrictions or a full
+   quota must never stop the game from running. */
+var RECORD_KEY = 'slipstream-revenge-records-v1';
+var trackRecords = (function () {
+  try {
+    var parsed = JSON.parse(window.localStorage.getItem(RECORD_KEY) || '{}');
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) { return {}; }
+})();
+function saveTrackRecords() {
+  try { window.localStorage.setItem(RECORD_KEY, JSON.stringify(trackRecords)); } catch (e) {}
+}
+function getTrackRecord(track) {
+  if (!track) return {};
+  return trackRecords[track.id || track.name] || {};
+}
+function recordBestLap(track, lapTime) {
+  var key = track.id || track.name;
+  var rec = trackRecords[key] || {};
+  var previous = (typeof rec.bestLap === 'number' && isFinite(rec.bestLap)) ? rec.bestLap : null;
+  if (previous == null || lapTime < previous) {
+    rec.bestLap = lapTime;
+    rec.updatedAt = Date.now();
+    trackRecords[key] = rec;
+    saveTrackRecords();
+    return { isRecord: true, previous: previous };
+  }
+  return { isRecord: false, previous: previous };
+}
+function recordBestRace(track, laps, raceTime) {
+  var key = track.id || track.name;
+  var rec = trackRecords[key] || {};
+  if (!rec.bestRace || typeof rec.bestRace !== 'object') rec.bestRace = {};
+  var previous = (typeof rec.bestRace[laps] === 'number' && isFinite(rec.bestRace[laps]))
+    ? rec.bestRace[laps] : null;
+  if (previous == null || raceTime < previous) {
+    rec.bestRace[laps] = raceTime;
+    rec.updatedAt = Date.now();
+    trackRecords[key] = rec;
+    saveTrackRecords();
+    return { isRecord: true, previous: previous };
+  }
+  return { isRecord: false, previous: previous };
+}
+function updateTrackRecordUI() {
+  var el = $('trackRecord');
+  if (!el || typeof TRACKS === 'undefined' || !TRACKS[currentTrack]) return;
+  var rec = getTrackRecord(TRACKS[currentTrack]);
+  var laps = (typeof settings !== 'undefined' && settings) ? settings.laps : 3;
+  var raceBest = (rec.bestRace && typeof rec.bestRace[laps] === 'number') ? rec.bestRace[laps] : null;
+  if (rec.bestLap == null && raceBest == null) {
+    el.textContent = '尚無本機紀錄，跑完一圈後自動記錄';
+  } else {
+    el.textContent = '本機紀錄｜最佳單圈 ' + fmtTime(rec.bestLap) + '｜' + laps + ' 圈最佳 ' +
+      (raceBest == null ? '尚無完賽紀錄' : fmtTime(raceBest));
+  }
+}
 
 /* ================= Renderer / Scene ================= */
 var container = $('game');
@@ -632,7 +700,10 @@ var crowdTex = makeTex(512, 128, function (g, w, h) {
 
 /* ================= Track definitions =================
    Four short circuits, each about 20 seconds a lap so a race is
-   decided quickly. Solo lap simulation (same model that calibrated
+   decided quickly, plus a scaled Suzuka tribute (about 1.7 km,
+   figure-of-eight with a crossover bridge and real elevation:
+   control points may carry a third value, the road height).
+   Solo lap simulation (same model that calibrated
    the difficulties on the classic track; player without nitro):
    classic 891 m ~20.6 s, coast 904 m ~20.7 s, forest 874 m ~20.4 s,
    sunset 913 m ~20.6 s — hard AI ~20.1-20.4 s and normal AI
@@ -640,9 +711,10 @@ var crowdTex = makeTex(512, 128, function (g, w, h) {
    over. Each track also carries its own scenery theme. */
 var ROAD_HALF = 7;          /* drivable half width */
 var WALL_OFF = 11;          /* barrier offset from centreline */
-var NS = 1000;              /* samples */
+var NS = 1000;              /* samples (per track) */
+var TRACK_MAX_Y = 0;        /* highest road point, 0 on flat tracks */
 var TRACKS = [
-  { name: '經典大獎', desc: '均衡彎道・約20秒一圈',
+  { id: 'classic', name: '經典大獎', desc: '均衡彎道・約20秒一圈',
     ctrl: [[-70, 130], [0, 138], [70, 132], [118, 104], [138, 58], [118, 14],
            [128, -38], [98, -78], [48, -92], [8, -78], [-34, -94], [-80, -106],
            [-124, -84], [-140, -34], [-124, 4], [-134, 54], [-112, 98]],
@@ -653,7 +725,7 @@ var TRACKS = [
              pine: 0x1f6b35, round: 0x3d9142, trees: 340, pineRatio: 0.55,
              mountain: 0x7496b8, snow: 0xeaf3fa, water: false,
              kerbTint: 0xffffff, barrierTint: 0xffffff } },
-  { name: '海岸高速', desc: '長直線高速彎・約20秒一圈',
+  { id: 'coast', name: '海岸高速', desc: '長直線高速彎・約20秒一圈',
     ctrl: [[-38, 115], [38, 121], [106, 113], [146, 83], [154, 36], [132, -6],
            [140, -50], [108, -88], [56, -104], [0, -96], [-50, -108], [-104, -92],
            [-140, -56], [-132, -8], [-146, 40], [-123, 84], [-88, 108]],
@@ -664,7 +736,7 @@ var TRACKS = [
              pine: 0x1d7a5f, round: 0x2e9e6b, trees: 260, pineRatio: 0.3,
              mountain: 0x6fa8b8, snow: 0xeaf6fa, water: true,
              kerbTint: 0xffffff, barrierTint: 0xe8f6f8 } },
-  { name: '森林蛇行', desc: '連續S彎＋髮夾彎・約20秒一圈',
+  { id: 'forest', name: '森林蛇行', desc: '連續S彎＋髮夾彎・約20秒一圈',
     ctrl: [[106, -32], [112, 38], [99, 103], [63, 143], [9, 153], [-48, 138],
            [-91, 104], [-78, 56], [-99, 9], [-80, -41], [-97, -91], [-60, -134],
            [-4, -151], [54, -138], [93, -99], [102, -67]],
@@ -675,7 +747,7 @@ var TRACKS = [
              pine: 0x17512b, round: 0x2c7a38, trees: 440, pineRatio: 0.72,
              mountain: 0x5f8266, snow: 0xe4efe2, water: false,
              kerbTint: 0xf2f2e8, barrierTint: 0xe6eee2 } },
-  { name: '夕陽峽谷', desc: '大直線重煞車・約20秒一圈',
+  { id: 'sunset', name: '夕陽峽谷', desc: '大直線重煞車・約20秒一圈',
     ctrl: [[-80, 124], [23, 131], [109, 126], [159, 94], [152, 44], [110, -7],
            [74, -60], [39, -110], [-7, -136], [-51, -110], [-83, -60], [-120, -7],
            [-152, 46], [-147, 94], [-124, 117]],
@@ -685,13 +757,35 @@ var TRACKS = [
              roof: 0xb3541e, bannerBg: '#4a2410', bannerStripe: '#f28c13',
              pine: 0x6f7d33, round: 0x8a7a35, trees: 140, pineRatio: 0.25,
              mountain: 0x9a6a58, snow: 0xffd9b0, water: false,
-             kerbTint: 0xffe8d0, barrierTint: 0xf7e3cc } }
+             kerbTint: 0xffe8d0, barrierTint: 0xf7e3cc }  },
+  { id: 'suzuka', name: '鈴鹿風格', desc: '8字天橋・高低起伏・約45秒一圈（建議2圈）',
+    samples: 1600, bridge: [1300, 1470], underpass: [490, 650], ferris: [150, 52],
+    ctrl: [[236.0,2.0,7.0], [274.0,-5.0,5.8], [302.0,-13.0,4.6], [326.0,14.0,3.7],
+           [306.0,46.0,3.2], [252.0,66.0,3.4], [192.0,68.0,3.9], [143.0,75.5,4.7],
+           [101.4,59.0,5.7], [62.4,71.0,6.7], [26.0,54.0,7.7], [-10.4,62.5,8.4],
+           [-44.2,53.3,7.8], [-72.8,24.7,6.2], [-91.0,-11.7,5.2], [-132.6,-48.1,4.9],
+           [-179.4,-81.9,5.7], [-226.2,-113.1,6.3], [-270.4,-133.9,7.0], [-299.0,-110.5,7.7],
+           [-288.6,-68.9,8.5], [-257.4,-48.1,9.3], [-267.8,-9.1,10.1], [-299.0,16.9,10.9],
+           [-322.4,50.7,12.2], [-304.2,87.1,13.1], [-257.4,100.1,13.6], [-205.4,84.5,13.6],
+           [-143.0,55.9,13.5], [-85.8,27.3,13.2], [-28.6,-1.3,12.8], [20.8,-19.5,12.2],
+           [62.4,-27.0,10.8], [92.0,-24.0,10.0], [116.0,-2.0,9.4], [132.0,20.0,8.9],
+           [158.0,24.0,8.5], [178.0,14.0,8.1], [204.0,12.0,7.6]],
+    theme: { sky: [0x2b6fc4, 0x8fc7ec, 0xe8f3e4], fog: 0xb4d2e2, fogNear: 260, fogFar: 1250,
+             hemiSky: 0xd8ecff, hemiGround: 0x4a7040, hemiInt: 0.95,
+             sun: 0xfff3da, sunInt: 2.5, sunDir: [0.5, 1.0, 0.3], ground: 'grass',
+             roof: 0xb0232a, bannerBg: '#123524', bannerStripe: '#d8232a',
+             pine: 0x1d6032, round: 0x3c8a44, trees: 320, pineRatio: 0.62,
+             treeClearance: 34, treeCenter: [0, -15],
+             mountain: 0x6d8fae, snow: 0xeaf3fa, water: false,
+             kerbTint: 0xffffff, barrierTint: 0xf2f4f6 } }
 ];
 var currentTrack = 0;
 var curve = null, TRACK_LEN = 0, DS = 1, samples = [], RACE_LINE = null;
-function buildTrackData(ctrl) {
+function buildTrackData(track) {
+  var ctrl = track.ctrl;
+  NS = track.samples || 1000;
   curve = new THREE.CatmullRomCurve3(
-    ctrl.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); }), true, 'centripetal', 0.5);
+    ctrl.map(function (p) { return new THREE.Vector3(p[0], p[2] || 0, p[1]); }), true, 'centripetal', 0.5);
   TRACK_LEN = curve.getLength();
   DS = TRACK_LEN / NS;
   samples = [];
@@ -700,7 +794,7 @@ function buildTrackData(ctrl) {
     var p = pts[i], q = pts[(i + 1) % NS], r = pts[(i - 1 + NS) % NS];
     var t = new THREE.Vector3().subVectors(q, r); t.y = 0; t.normalize();
     var n = new THREE.Vector3(t.z, 0, -t.x);          /* left normal */
-    samples.push({ p: p.clone(), t: t, n: n, k: 0, s: TRACK_LEN * i / NS });
+    samples.push({ p: p.clone(), t: t, n: n, k: 0, grade: 0, s: TRACK_LEN * i / NS });
   }
   var ds = TRACK_LEN / NS;
   for (var j = 0; j < NS; j++) {
@@ -715,6 +809,14 @@ function buildTrackData(ctrl) {
     for (var o = -4; o <= 4; o++) sum += raw[(m + o + NS) % NS];
     samples[m].k = sum / 9;
   }
+  /* road grade (rise over distance) from the height profile;
+     the horizontal tangent above stays the steering reference */
+  TRACK_MAX_Y = 0;
+  for (var g = 0; g < NS; g++) {
+    var ga = samples[(g - 3 + NS) % NS].p.y, gb = samples[(g + 3) % NS].p.y;
+    samples[g].grade = (gb - ga) / (6 * ds);
+    if (samples[g].p.y > TRACK_MAX_Y) TRACK_MAX_Y = samples[g].p.y;
+  }
   RACE_LINE = computeRaceLine();
 }
 function sampleAt(s, out) {
@@ -725,10 +827,11 @@ function sampleAt(s, out) {
   out.t.lerpVectors(A.t, B.t, u).normalize();
   out.n.lerpVectors(A.n, B.n, u).normalize();
   out.k = lerp(A.k, B.k, u);
+  out.grade = lerp(A.grade, B.grade, u);
   return out;
 }
 function newSampleHolder() {
-  return { p: new THREE.Vector3(), t: new THREE.Vector3(), n: new THREE.Vector3(), k: 0 };
+  return { p: new THREE.Vector3(), t: new THREE.Vector3(), n: new THREE.Vector3(), k: 0, grade: 0 };
 }
 /* signed curvature a bit ahead: sign tells the AI which side is the
    inside of the coming corner, for dive-bomb passes and defending */
@@ -813,9 +916,79 @@ function ribbon(offA, offB, yA, yB, vScale, mat) {
   var pos = [], uv = [], idx = [];
   for (var i = 0; i <= NS; i++) {
     var sm = samples[i % NS];
-    pos.push(sm.p.x + sm.n.x * offA, yA, sm.p.z + sm.n.z * offA);
-    pos.push(sm.p.x + sm.n.x * offB, yB, sm.p.z + sm.n.z * offB);
+    pos.push(sm.p.x + sm.n.x * offA, sm.p.y + yA, sm.p.z + sm.n.z * offA);
+    pos.push(sm.p.x + sm.n.x * offB, sm.p.y + yB, sm.p.z + sm.n.z * offB);
     var v = (i * DS) / vScale;
+    uv.push(0, v, 1, v);
+    if (i < NS) {
+      var a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  var mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/* ribbon over one stretch of track (bridge deck underside) */
+function ribbonRange(offA, offB, yA, yB, vScale, mat, s0, s1) {
+  var pos = [], uv = [], idx = [];
+  var i0 = Math.floor(s0 / DS), i1 = Math.ceil(s1 / DS);
+  for (var i = i0; i <= i1; i++) {
+    var sm = samples[((i % NS) + NS) % NS];
+    pos.push(sm.p.x + sm.n.x * offA, sm.p.y + yA, sm.p.z + sm.n.z * offA);
+    pos.push(sm.p.x + sm.n.x * offB, sm.p.y + yB, sm.p.z + sm.n.z * offB);
+    var v = (i * DS) / vScale;
+    uv.push(0, v, 1, v);
+    if (i < i1) {
+      var a = (i - i0) * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  var mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/* Grass embankment from the kerb edge down to the flat ground, so an
+   elevated road sits on a hillside instead of floating. Over the
+   crossover bridge stretch it blends into a vertical concrete fascia
+   so the road underneath stays open. */
+function skirtRibbon(side, mat, bridge) {
+  var pos = [], uv = [], idx = [];
+  for (var i = 0; i <= NS; i++) {
+    var sm = samples[i % NS];
+    var topOff = side * (WALL_OFF + 1.3);
+    var botOff = side * (WALL_OFF + 1.3 + Math.max(2.2, sm.p.y * 1.35));
+    var botY = -0.18;
+    if (bridge) {
+      var s = i * DS;
+      var f = smooth01((s - (bridge[0] - 30)) / 30) * (1 - smooth01((s - bridge[1]) / 30));
+      if (s > bridge[0] && s < bridge[1]) f = 1;
+      if (f > 0) {
+        botOff = lerp(botOff, topOff, f);
+        botY = lerp(botY, sm.p.y - 1.15, f);
+      }
+    }
+    /* vertex order flips with side so the face normal points
+       outward and up on both embankments (not into the hill) */
+    var firstOff = side > 0 ? botOff : topOff;
+    var firstY = side > 0 ? botY : sm.p.y + 0.01;
+    var secondOff = side > 0 ? topOff : botOff;
+    var secondY = side > 0 ? sm.p.y + 0.01 : botY;
+    pos.push(sm.p.x + sm.n.x * firstOff, firstY, sm.p.z + sm.n.z * firstOff);
+    pos.push(sm.p.x + sm.n.x * secondOff, secondY, sm.p.z + sm.n.z * secondOff);
+    var v = (i * DS) / 9;
     uv.push(0, v, 1, v);
     if (i < NS) {
       var a = i * 2;
@@ -851,8 +1024,10 @@ scene.add(water);
    group that is rebuilt on a track switch. Shared canvas textures
    survive; geometries and per-build materials are disposed. */
 var trackGroup = null;
+var ferrisWheel = null;   /* Suzuka tribute landmark, rotates in animate */
 function buildTrackScenery(track) {
   var theme = track.theme;
+  ferrisWheel = null;
   if (trackGroup) {
     scene.remove(trackGroup);
     trackGroup.traverse(function (o) {
@@ -864,6 +1039,10 @@ function buildTrackScenery(track) {
   }
   trackGroup = new THREE.Group();
 
+  var shoulderMat = new THREE.MeshStandardMaterial({
+    map: GROUND_TEXES[theme.ground], roughness: 1
+  });
+  trackGroup.add(ribbon(WALL_OFF + 1.3, -(WALL_OFF + 1.3), -0.03, -0.03, 9, shoulderMat));
   trackGroup.add(ribbon(ROAD_HALF, -ROAD_HALF, 0, 0, 14,
     new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.94, metalness: 0 })));
   var kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, color: theme.kerbTint, roughness: 0.85 });
@@ -875,6 +1054,84 @@ function buildTrackScenery(track) {
   trackGroup.add(ribbon(WALL_OFF, WALL_OFF, 0, 0.95, 7, wallMat));
   trackGroup.add(ribbon(-WALL_OFF, -WALL_OFF, 0, 0.95, 7, wallMat));
 
+  /* elevated road: grass embankments, plus a concrete bridge deck,
+     fascia and pillars where the track crosses over itself */
+  if (TRACK_MAX_Y > 0.5) {
+    var skirtMat = new THREE.MeshStandardMaterial({
+      map: GROUND_TEXES[theme.ground], roughness: 1, side: THREE.DoubleSide
+    });
+    trackGroup.add(skirtRibbon(1, skirtMat, track.bridge));
+    trackGroup.add(skirtRibbon(-1, skirtMat, track.bridge));
+    if (track.bridge) {
+      var concreteMat = new THREE.MeshStandardMaterial({
+        color: 0x9aa4ac, roughness: 0.85, side: THREE.DoubleSide
+      });
+      trackGroup.add(ribbonRange(WALL_OFF + 1.3, -(WALL_OFF + 1.3), -1.15, -1.15,
+        9, concreteMat, track.bridge[0] - 6, track.bridge[1] + 6));
+      var holder = newSampleHolder();
+      [track.bridge[0] + 30, track.bridge[1] - 30].forEach(function (bs) {
+        sampleAt(bs, holder);
+        var deckY = holder.p.y - 1.15;
+        var yaw = Math.atan2(holder.t.x, holder.t.z);
+        var beam = new THREE.Mesh(new THREE.BoxGeometry(24.5, 0.8, 1.5), concreteMat);
+        beam.position.set(holder.p.x, deckY - 0.4, holder.p.z);
+        beam.rotation.y = yaw;
+        beam.castShadow = true;
+        trackGroup.add(beam);
+        [-1, 1].forEach(function (side) {
+          var pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, deckY, 10), concreteMat);
+          pillar.position.set(
+            holder.p.x + holder.n.x * side * 11.2, deckY / 2,
+            holder.p.z + holder.n.z * side * 11.2);
+          pillar.castShadow = true;
+          trackGroup.add(pillar);
+        });
+      });
+    }
+  }
+
+  /* Ferris wheel landmark beside the final chicane */
+  if (track.ferris) {
+    var fw = new THREE.Group();
+    var fwMat = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.4, metalness: 0.55 });
+    var fwAccent = new THREE.MeshStandardMaterial({ color: 0xd8232a, roughness: 0.45, metalness: 0.3 });
+    [-1, 1].forEach(function (side) {
+      var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 21, 8), fwMat);
+      leg.position.set(side * 4.6, 9.5, 0);
+      leg.rotation.z = side * 0.24;
+      leg.castShadow = true;
+      fw.add(leg);
+    });
+    var wheel = new THREE.Group();
+    wheel.position.y = 19;
+    var rim = new THREE.Mesh(new THREE.TorusGeometry(16, 0.38, 10, 48), fwMat);
+    rim.castShadow = true;
+    wheel.add(rim);
+    var rim2 = new THREE.Mesh(new THREE.TorusGeometry(11.5, 0.22, 8, 40), fwAccent);
+    wheel.add(rim2);
+    for (var sp = 0; sp < 6; sp++) {
+      var spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 31.6, 6), fwMat);
+      spoke.rotation.z = sp * Math.PI / 6;
+      wheel.add(spoke);
+    }
+    var hub = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 10), fwAccent);
+    wheel.add(hub);
+    var cabinCols = [0xd8232a, 0xf2c618, 0x2456d6, 0x00b36b, 0xf28c13, 0x7b2fd6];
+    for (var cb = 0; cb < 12; cb++) {
+      var ang = cb / 12 * Math.PI * 2;
+      var cabin = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.2),
+        new THREE.MeshStandardMaterial({ color: cabinCols[cb % cabinCols.length], roughness: 0.5 }));
+      cabin.position.set(Math.cos(ang) * 16, Math.sin(ang) * 16 - 1.6, 0);
+      cabin.castShadow = true;
+      wheel.add(cabin);
+    }
+    fw.add(wheel);
+    ferrisWheel = wheel;
+    fw.position.set(track.ferris[0], 0, track.ferris[1]);
+    fw.rotation.y = -0.55;
+    trackGroup.add(fw);
+  }
+
 /* start / finish line */
 (function () {
   var sm = samples[0];
@@ -883,7 +1140,7 @@ function buildTrackScenery(track) {
   checkerTex.repeat.set(3.5, 1);
   line.rotation.x = -Math.PI / 2;
   line.rotation.z = Math.atan2(sm.t.x, sm.t.z);
-  line.position.set(sm.p.x, 0.02, sm.p.z);
+  line.position.set(sm.p.x, sm.p.y + 0.02, sm.p.z);
   line.receiveShadow = true;
   trackGroup.add(line);
 })();
@@ -943,7 +1200,7 @@ function buildTrackScenery(track) {
     var leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10.4, 0.6), postMat);
     leg.position.set(x, 5.2, 4.6); stand.add(leg);
   });
-  stand.position.set(sm.p.x - sm.n.x * 26, 0, sm.p.z - sm.n.z * 26);
+  stand.position.set(sm.p.x - sm.n.x * 26, Math.max(0, sm.p.y - 0.8), sm.p.z - sm.n.z * 26);
   stand.rotation.y = yaw + Math.PI / 2;
   trackGroup.add(stand);
 })();
@@ -961,8 +1218,9 @@ function buildTrackScenery(track) {
   var guard = 0;
   while (spots.length < theme.trees && guard++ < 9000) {
     var a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 400;
-    var x = Math.cos(a) * r, z = 25 + Math.sin(a) * r;
-    if (nearTrack(x, z, 19)) continue;
+    var tc = theme.treeCenter || [0, 25];
+    var x = tc[0] + Math.cos(a) * r, z = tc[1] + Math.sin(a) * r;
+    if (nearTrack(x, z, theme.treeClearance || 19)) continue;
     spots.push({ x: x, z: z, s: 0.8 + Math.random() * 1.15, pine: Math.random() < theme.pineRatio });
   }
   var dummy = new THREE.Object3D();
@@ -1056,20 +1314,21 @@ function applyTheme(track) {
 function selectTrack(i) {
   currentTrack = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
   var track = TRACKS[currentTrack];
-  buildTrackData(track.ctrl);
+  buildTrackData(track);
   applyTheme(track);
   buildTrackScenery(track);
   buildMinimap();
   placeOnGrid();
   dustLife.fill(0); sparkLife.fill(0); streakLife.fill(0);
   $('trackDesc').textContent = track.desc;
+  updateTrackRecordUI();
   var seg = $('trackSeg');
   if (seg) seg.querySelectorAll('button').forEach(function (b, bi) {
     b.classList.toggle('sel', bi === currentTrack);
   });
   var a = player.heading + Math.PI;
-  camPos.set(player.pos.x + Math.sin(a) * 22, 9.5, player.pos.z + Math.cos(a) * 22);
-  camLook.set(player.pos.x, 1.1, player.pos.z);
+  camPos.set(player.pos.x + Math.sin(a) * 22, player.pos.y + 9.5, player.pos.z + Math.cos(a) * 22);
+  camLook.set(player.pos.x, player.pos.y + 1.1, player.pos.z);
   game.camSnap = true;
 }
 
@@ -1080,6 +1339,7 @@ var CAR_HALF_W = 1.22, CAR_HALF_L = 2.88, CAR_CENTER_FWD = 0.39;
 var RoundedBox = THREE.RoundedBoxGeometry || THREE.BoxGeometry;
 function buildCar(colorHex, accentHex, isPlayer) {
   var car = new THREE.Group();
+  car.rotation.order = 'YXZ';   /* yaw, then pitch with the road grade */
   var body = new THREE.Group();
   car.add(body);
   var paint = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32, metalness: 0.35 });
@@ -1375,7 +1635,7 @@ var racers = RACER_DEFS.map(function (def, i) {
     finished: false, finishTime: null,
     holder: newSampleHolder(), prevPos: new THREE.Vector3(), yawSmooth: 0,
     boost: 0, pushX: 0, pushZ: 0, yawKick: 0, ringFlash: 0,
-    slip: 0, tow: 0, slipLeader: null, wakeLevel: 0, wakeVis: 0,
+    slip: 0, tow: 0, slipLeader: null, wakeLevel: 0, wakeVis: 0, grade: 0,
     commitT: 0, commitSide: 1, commitTarget: null, commitLat: 0,
     defendT: 0, defendLat: 0, defendCooldown: 0, attackCooldown: 0,
     mistakeT: 0, mistakeDelay: 0, mistakeSide: 1,
@@ -1391,6 +1651,7 @@ var game = {
   time: 0, countdownT: 0, countStep: -1,
   lap: 1, lapStart: 0, bestLap: null, lapTimes: [],
   nitro: 60, boosting: false, cruise: true,   /* auto-throttle on by default */
+  recordLapBefore: null, newLapRecord: false, newRaceRecord: false,
   shake: 0, hitCooldown: 0, posFlash: 0, lastRank: 6, slipMsgShown: false,
   lastAttackMsg: -99,
   titleAngle: 0, camYaw: 0, camInit: false, fov: 62, camView: 0, camSnap: false
@@ -1466,6 +1727,7 @@ function placeOnGrid() {
     r.brakeInfo.target = 999; r.brakeInfo.cornerV = 999; r.brakeInfo.cornerDist = 999;
     r.model.wake.visible = false; r.model.wakeMat.opacity = 0;
     sampleAt(-back, r.holder);
+    r.grade = r.holder.grade;
     r.pos.copy(r.holder.p).addScaledVector(r.holder.n, lat);
     r.heading = Math.atan2(r.holder.t.x, r.holder.t.z);
     r.yawSmooth = r.heading;
@@ -1478,6 +1740,9 @@ function placeOnGrid() {
   });
   game.time = 0; game.lap = 1; game.lapStart = 0;
   game.bestLap = null; game.lapTimes = [];
+  var storedRecord = getTrackRecord(TRACKS[currentTrack]);
+  game.recordLapBefore = (typeof storedRecord.bestLap === 'number') ? storedRecord.bestLap : null;
+  game.newLapRecord = false; game.newRaceRecord = false;
   game.nitro = 60; game.boosting = false; game.shake = 0; game.slipMsgShown = false;
   game.lastRank = playerSlot; game.camInit = false;
   pairContacts = {};
@@ -1536,10 +1801,10 @@ var sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
 sparks.frustumCulled = false;
 scene.add(sparks);
 var sparkCursor = 0;
-function spawnSparks(x, z, count, baseVx, baseVz) {
+function spawnSparks(x, y, z, count, baseVx, baseVz) {
   for (var n = 0; n < count; n++) {
     var i = sparkCursor; sparkCursor = (sparkCursor + 1) % SPARK_N;
-    sparkPos[i * 3] = x; sparkPos[i * 3 + 1] = 0.45; sparkPos[i * 3 + 2] = z;
+    sparkPos[i * 3] = x; sparkPos[i * 3 + 1] = y; sparkPos[i * 3 + 2] = z;
     var a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 6;
     sparkVel[i * 3] = baseVx + Math.cos(a) * sp;
     sparkVel[i * 3 + 1] = 1.5 + Math.random() * 3.5;
@@ -1555,7 +1820,7 @@ function updateSparks(dt) {
     sparkPos[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
     sparkPos[i * 3 + 2] += sparkVel[i * 3 + 2] * dt;
     sparkVel[i * 3 + 1] -= 11 * dt;
-    if (sparkPos[i * 3 + 1] < 0.05) sparkPos[i * 3 + 1] = 0.05;
+    if (sparkPos[i * 3 + 1] < -20) sparkLife[i] = 0;
   }
   sparkGeo.attributes.position.needsUpdate = true;
 }
@@ -1586,7 +1851,7 @@ function updateStreaks(dt) {
       var side = (Math.random() < 0.5 ? -1 : 1) * (1.35 + Math.random() * 1.35);
       var fwd = -2 + Math.random() * 5.5;
       streakPos[i * 6]     = player.pos.x + fx * fwd + fz * side;
-      streakPos[i * 6 + 1] = 0.35 + Math.random() * 1.35;
+      streakPos[i * 6 + 1] = player.pos.y + 0.35 + Math.random() * 1.35;
       streakPos[i * 6 + 2] = player.pos.z + fz * fwd - fx * side;
       var back = 17 + 24 * slip;
       streakVel[i * 3]     = -fx * back + fz * side * 1.6;
@@ -1784,6 +2049,7 @@ function computeSlip(dt) {
       for (j = 0; j < racers.length; j++) {
         if (j === i) continue;
         o = racers[j];
+        if (Math.abs(o.pos.y - r.pos.y) > 3) continue;   /* other level of the bridge */
         var dx = o.pos.x - r.pos.x, dz = o.pos.z - r.pos.z;
         var gap = dx * fx + dz * fz;              /* centre-to-centre, ahead + */
         if (gap < 4 || gap > SLIP_RANGE + 6) continue;
@@ -1843,7 +2109,8 @@ function stepPlayer(dt) {
     showMsg('尾流氣流加速中！');
     beep(1180, 0.14, 0.07, 'sine'); beep(1560, 0.18, 0.06, 'sine', 0.09);
   }
-  var maxF = (game.boosting ? 65 + tune.nitroTop : 50 + tune.top) + SLIP_TOP * slip;
+  var grade = sm.grade || 0;
+  var maxF = (game.boosting ? 65 + tune.nitroTop : 50 + tune.top) + SLIP_TOP * slip - grade * 30;
   if (throttle > 0) {
     var accel = 17.5 * tune.accel * (1 - Math.max(p.speed, 0) / (maxF + 9)) +
                 (game.boosting ? 10 + tune.nitroAccel : 0) + SLIP_ACCEL * slip;
@@ -1853,9 +2120,11 @@ function stepPlayer(dt) {
     if (p.speed > 0.6) p.speed -= 27 * dt;
     else p.speed = Math.max(p.speed - 9 * dt, -11);
   }
+  /* gravity along the slope: climbs bleed speed, descents gain it */
+  p.speed -= 7.8 * grade * dt;
   /* drag + rolling resistance, soft top-speed cap */
   p.speed -= p.speed * 0.055 * dt;
-  var cap = (game.boosting ? 64 + tune.nitroTop : 51 + tune.top) + SLIP_TOP * slip;
+  var cap = (game.boosting ? 64 + tune.nitroTop : 51 + tune.top) + SLIP_TOP * slip - grade * 30;
   if (p.speed > cap) p.speed -= (p.speed - cap) * 2.4 * dt;
   if (!throttle && !input.brake) p.speed -= Math.sign(p.speed) * Math.min(Math.abs(p.speed), 3.2 * dt);
   if (offRoad && p.speed > 17) p.speed -= (p.speed - 17) * 1.7 * dt;
@@ -1916,6 +2185,9 @@ function stepPlayer(dt) {
   var prevTotal = p.total;
   p.total += delta;
   p.lastS = sNow;
+  sampleAt(sNow, p.holder);
+  p.pos.y = p.holder.p.y;
+  p.grade = p.holder.grade;
 
   /* lap crossing */
   var lapBefore = Math.floor(Math.max(prevTotal, 0) / TRACK_LEN);
@@ -1924,10 +2196,13 @@ function stepPlayer(dt) {
     var lapTime = game.time - game.lapStart;
     game.lapTimes.push(lapTime);
     if (game.bestLap == null || lapTime < game.bestLap) game.bestLap = lapTime;
+    var lapRecord = recordBestLap(TRACKS[currentTrack], lapTime);
+    if (lapRecord.isRecord) game.newLapRecord = true;
     game.lapStart = game.time;
     game.lap = lapAfter + 1;
     if (p.total >= raceDist()) { finishRace(); }
     else if (game.lap === settings.laps) { showMsg('最後一圈！'); beep(880, 0.16, 0.1, 'square'); beep(1174, 0.22, 0.1, 'square', 0.15); }
+    else if (lapRecord.isRecord && lapRecord.previous != null) { showMsg('新本機最佳單圈！'); beep(1174, 0.16, 0.1, 'triangle'); beep(1568, 0.24, 0.1, 'triangle', 0.14); }
     else { showMsg('第 ' + game.lap + ' 圈'); beep(880, 0.14, 0.09, 'square'); }
   }
 
@@ -1939,7 +2214,7 @@ function stepPlayer(dt) {
   if ((offRoad && Math.abs(p.speed) > 9) || (Math.abs(input.steer) > 0.85 && Math.abs(p.speed) > 34)) {
     var back = 1.9;
     spawnDust(
-      p.pos.x - Math.sin(p.heading) * back + (Math.random() - 0.5) * 1.6, 0.35,
+      p.pos.x - Math.sin(p.heading) * back + (Math.random() - 0.5) * 1.6, p.pos.y + 0.35,
       p.pos.z - Math.cos(p.heading) * back + (Math.random() - 0.5) * 1.6,
       -Math.sin(p.heading) * p.speed * 0.16 + (Math.random() - 0.5) * 2, 1.2 + Math.random() * 1.6,
       -Math.cos(p.heading) * p.speed * 0.16 + (Math.random() - 0.5) * 2);
@@ -2108,7 +2383,7 @@ function stepAI(r, dt) {
   var commitBonus = committing
     ? (0.7 + 1.1 * agg) * (r.commitT / (2.3 + 1.2 * agg)) : 0;
   var cruiseV = cruiseBase + SLIP_TOP * 0.85 * r.tow + commitBonus +
-                (r.nitroOn ? diff.nitroTop : 0);
+                (r.nitroOn ? diff.nitroTop : 0) - (r.holder.grade || 0) * 26;
 
   var latGrip = (diff.lat + def.corner) * r.form;
   /* hard catch-up lifts cornering grip too, not just cruise speed:
@@ -2118,7 +2393,8 @@ function stepAI(r, dt) {
   if (committing && ahead && aheadD < 17) latGrip *= 1 + 0.07 * agg;
   if (defending) latGrip *= 0.97;
   if (r.mistakeT > 0) latGrip *= 0.94;
-  var brakeDecel = diff.brake * (committing ? 1 + 0.14 * agg : 1);
+  var brakeDecel = diff.brake * (committing ? 1 + 0.14 * agg : 1) *
+                   clamp(1 + (r.holder.grade || 0) * 2.2, 0.82, 1.18);
   /* following the racing line earns its corner speed; leaving it to
      attack, defend or recover from a mistake gives some of it back
      (hard rivals give back less, so fighting does not sink the field) */
@@ -2149,7 +2425,8 @@ function stepAI(r, dt) {
     r.speed = 0;
   } else if (r.speed < targetV) {
     var accel = (diff.accel + def.accel) * (1 - r.speed / (baseTop + 16)) +
-                2.0 + 1.8 * r.tow + (r.nitroOn ? (diff.nitroAccel || 3.4) : 0);
+                2.0 + 1.8 * r.tow + (r.nitroOn ? (diff.nitroAccel || 3.4) : 0) -
+                7.8 * (r.holder.grade || 0);
     if (diff.rubberGrip) accel *= 1 + (rubber - 1) * 0.8;
     if (game.time < 2.6) accel *= def.launch || 1;
     r.speed = Math.min(targetV, r.speed + accel * dt);
@@ -2225,6 +2502,7 @@ function stepAI(r, dt) {
     if (Math.abs(r.pushZ) < 0.02) r.pushZ = 0;
   }
   sampleAt(r.total, r.holder);
+  r.grade = r.holder.grade;
   r.prevPos.copy(r.pos);
   r.pos.copy(r.holder.p).addScaledVector(r.holder.n, r.lat);
   /* Heading from the track tangent plus a limited slip angle for the
@@ -2298,7 +2576,9 @@ function stepCollisions(dt) {
       var acx = A.pos.x + aFx * CAR_CENTER_FWD, acz = A.pos.z + aFz * CAR_CENTER_FWD;
       var bcx = B.pos.x + bFx * CAR_CENTER_FWD, bcz = B.pos.z + bFz * CAR_CENTER_FWD;
       var dx = bcx - acx, dz = bcz - acz;
-      if (dx * dx + dz * dz > 64) { pairContacts[key] = false; continue; }
+      if (dx * dx + dz * dz > 64 || Math.abs(A.pos.y - B.pos.y) > 3) {
+        pairContacts[key] = false; continue;
+      }
       /* separating-axis test on both cars' forward / side axes */
       var axes = [[aFx, aFz], [aFz, -aFx], [bFx, bFz], [bFz, -bFx]];
       var minOverlap = Infinity, nx = 0, nz = 0, hit = true;
@@ -2353,11 +2633,11 @@ function stepCollisions(dt) {
             game.shake = reducedMotion ? 0
               : Math.max(game.shake, clamp(impulse / 15, 0.07, 0.38));
           }
-          spawnSparks(contactX, contactZ, Math.round(5 + impulse * 3),
+          spawnSparks(contactX, (A.pos.y + B.pos.y) / 2 + 0.45, contactZ, Math.round(5 + impulse * 3),
                       (_velA.x + _velB.x) * 0.15, (_velA.z + _velB.z) * 0.15);
         }
       } else if (-vn > 2.5 && Math.random() < 0.5) {
-        spawnSparks(contactX, contactZ, 2,
+        spawnSparks(contactX, (A.pos.y + B.pos.y) / 2 + 0.45, contactZ, 2,
                     (_velA.x + _velB.x) * 0.15, (_velA.z + _velB.z) * 0.15);
       }
     }
@@ -2369,6 +2649,7 @@ function syncModels(dt, t) {
     var m = r.model;
     m.group.position.copy(r.pos);
     m.group.rotation.y = r.heading + r.yawKick;
+    m.group.rotation.x = -Math.atan(r.grade || 0);
     r.yawKick *= Math.exp(-4.5 * dt);
     if (m.ringMat) {
       r.ringFlash = Math.max(0, r.ringFlash - dt * 2.2);
@@ -2403,7 +2684,7 @@ function syncModels(dt, t) {
 /* ================= HUD / minimap ================= */
 var hudEls = {
   pos: $('posBig'), posBox: $('posBox'), lap: $('lapLine'), time: $('raceTime'),
-  best: $('bestLap'), speed: $('speedNum'), nitro: $('nitroBar'), msg: $('msg'),
+  best: $('bestLap'), trackBest: $('trackBest'), speed: $('speedNum'), nitro: $('nitroBar'), msg: $('msg'),
   slipBar: $('slipBar'), slipLabel: $('slipLabel'),
   speedBox: $('speedBox'), boostGlow: $('boostGlow')
 };
@@ -2442,6 +2723,17 @@ function buildMinimap() {
   }
   path(); g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = 9; g.stroke();
   path(); g.strokeStyle = '#3a4149'; g.lineWidth = 6; g.stroke();
+  var bridge = TRACKS[currentTrack].bridge;
+  if (bridge) {
+    g.beginPath();
+    var bi0 = Math.floor(bridge[0] / DS), bi1 = Math.ceil(bridge[1] / DS);
+    for (var bi = bi0; bi <= bi1; bi += 2) {
+      var bs = samples[((bi % NS) + NS) % NS];
+      var bx = bs.p.x * mapScale + mapOX, by = bs.p.z * mapScale + mapOZ;
+      if (bi === bi0) g.moveTo(bx, by); else g.lineTo(bx, by);
+    }
+    g.strokeStyle = '#ffd75e'; g.lineWidth = 3.4; g.stroke();
+  }
   var s0 = samples[0];
   g.fillStyle = '#fff';
   g.fillRect(s0.p.x * mapScale + mapOX - 5, s0.p.z * mapScale + mapOZ - 2, 10, 4);
@@ -2478,7 +2770,9 @@ function updateHUD() {
   }
   setText('lap', hudEls.lap, '第 ' + Math.min(game.lap, settings.laps) + ' / ' + settings.laps + ' 圈');
   setText('time', hudEls.time, fmtTime(game.time));
-  setText('best', hudEls.best, '最佳單圈 <b class="num">' + fmtTime(game.bestLap) + '</b>');
+  setText('best', hudEls.best, '本場最佳 <b class="num">' + fmtTime(game.bestLap) + '</b>');
+  setText('trackBest', hudEls.trackBest,
+    '本機最佳 <b class="num">' + fmtTime(getTrackRecord(TRACKS[currentTrack]).bestLap) + '</b>');
   setText('speed', hudEls.speed, Math.round(Math.abs(player.speed) * 3.6) + '<small>km/h</small>');
   hudEls.nitro.style.width = game.nitro.toFixed(1) + '%';
   hudEls.speedBox.classList.toggle('boosting', !!game.boosting);
@@ -2537,11 +2831,13 @@ function quitToMenu() {
   $('touch').classList.remove('on');
   $('countdown').classList.remove('on');
   $('warn').style.display = 'none';
+  updateTrackRecordUI();
   showOverlay('startOverlay');
 }
 function resetToTrack() {
   var sm = nearestSample(player);
   player.pos.copy(sm.p);
+  player.grade = sm.grade;
   player.heading = Math.atan2(sm.t.x, sm.t.z);
   player.speed = Math.min(Math.max(player.speed, 0), 9);
   player.lastS = sm.s;
@@ -2570,6 +2866,16 @@ function finishRace() {
   $('finishPos').innerHTML = rank + '<small> / 6 名</small>';
   $('finTime').textContent = fmtTime(game.time);
   $('finBest').textContent = fmtTime(game.bestLap);
+  var raceRecord = recordBestRace(TRACKS[currentTrack], settings.laps, game.time);
+  game.newRaceRecord = raceRecord.isRecord;
+  var stored = getTrackRecord(TRACKS[currentTrack]);
+  var lapNote = (game.newLapRecord && game.recordLapBefore != null)
+    ? '新本機最佳單圈 ' + fmtTime(stored.bestLap) + '！'
+    : '本機最佳單圈 ' + fmtTime(stored.bestLap);
+  var raceNote = settings.laps + ' 圈最佳 ' + fmtTime(stored.bestRace[settings.laps]) +
+    ((raceRecord.isRecord && raceRecord.previous != null) ? '（新紀錄！）' : '');
+  $('recordNote').textContent = lapNote + '｜' + raceNote;
+  updateTrackRecordUI();
   var rows = sorted.map(function (r) {
     var t;
     if (r.finished) t = fmtTime(r.finishTime);
@@ -2614,7 +2920,7 @@ function bindSeg(id, apply) {
 }
 bindSeg('trackSeg', function (v) { if (game.state === 'title') selectTrack(parseInt(v, 10)); });
 bindSeg('diffSeg', function (v) { settings.difficulty = v; });
-bindSeg('lapSeg', function (v) { settings.laps = parseInt(v, 10); });
+bindSeg('lapSeg', function (v) { settings.laps = parseInt(v, 10); updateTrackRecordUI(); });
 bindSeg('tuneSeg', function (v) { applyTune(v); });
 (function () {
   var seg = $('colorSeg');
@@ -2683,9 +2989,9 @@ function updateCamera(dt, t) {
     var a = player.heading + Math.PI + swing;
     var cx = player.pos.x + Math.sin(a) * 22;
     var cz = player.pos.z + Math.cos(a) * 22;
-    camPos.lerp(_v.set(cx, 9.5, cz), Math.min(1, 2.2 * dt));
+    camPos.lerp(_v.set(cx, player.pos.y + 9.5, cz), Math.min(1, 2.2 * dt));
     camera.position.copy(camPos);
-    camLook.lerp(_v.set(player.pos.x, 1.1, player.pos.z), Math.min(1, 4 * dt));
+    camLook.lerp(_v.set(player.pos.x, player.pos.y + 1.1, player.pos.z), Math.min(1, 4 * dt));
     camera.lookAt(camLook);
     if (Math.abs(game.fov - 58) > 0.1) { game.fov = 58; camera.fov = 58; camera.updateProjectionMatrix(); }
     return;
@@ -2701,7 +3007,7 @@ function updateCamera(dt, t) {
     var eyeZ = view === 'cockpit' ? -0.45 : 1.75;
     var h = player.heading + player.yawKick;
     var fx = Math.sin(h), fz = Math.cos(h);
-    camera.position.set(player.pos.x + fx * eyeZ, eyeY, player.pos.z + fz * eyeZ);
+    camera.position.set(player.pos.x + fx * eyeZ, player.pos.y + eyeY, player.pos.z + fz * eyeZ);
     if (game.shake > 0.003 && !reducedMotion) {
       camera.position.x += (Math.random() - 0.5) * game.shake * 0.3;
       camera.position.y += (Math.random() - 0.5) * game.shake * 0.22;
@@ -2711,7 +3017,7 @@ function updateCamera(dt, t) {
     var lookYaw = h + input.steer * 0.055;
     camLook.set(
       camera.position.x + Math.sin(lookYaw) * 20,
-      view === 'cockpit' ? 0.98 : 0.72,
+      player.pos.y + (view === 'cockpit' ? 0.98 : 0.72) + (player.grade || 0) * 14,
       camera.position.z + Math.cos(lookYaw) * 20);
     camera.lookAt(camLook);
     if (!reducedMotion) camera.rotateZ(input.steer * speedRatio * 0.016);
@@ -2725,6 +3031,9 @@ function updateCamera(dt, t) {
     var yawRate = game.state === 'countdown' ? 1.6 : (view === 'top' ? 2.6 : 3.4);
     game.camYaw += wrapAngle(player.heading - game.camYaw) * Math.min(1, yawRate * dt);
     var dist, height, lookAhead, lookY, follow;
+    var underpass = TRACKS[currentTrack].underpass;
+    var playerS = ((player.total % TRACK_LEN) + TRACK_LEN) % TRACK_LEN;
+    var underBridge = underpass && playerS > underpass[0] - 26 && playerS < underpass[1] + 10;
     if (view === 'close') {
       dist = 7.0 + speedRatio * 1.6; height = 2.55 + speedRatio * 0.45;
       lookAhead = 8; lookY = 1.15; follow = 9;
@@ -2735,15 +3044,16 @@ function updateCamera(dt, t) {
       dist = 10.6 + speedRatio * 2.4; height = 4.1 + speedRatio * 0.7;
       lookAhead = 9; lookY = 1.35; follow = game.state === 'countdown' ? 2.0 : 7.5;
     }
+    if (underBridge) { height = Math.min(height, 3.1); lookY = Math.min(lookY, 1.05); }
     var desired = _v.set(
       player.pos.x - Math.sin(game.camYaw) * dist,
-      height,
+      player.pos.y + height,
       player.pos.z - Math.cos(game.camYaw) * dist);
     if (game.camSnap) {
       game.camYaw = player.heading;
       desired.set(
         player.pos.x - Math.sin(game.camYaw) * dist,
-        height,
+        player.pos.y + height,
         player.pos.z - Math.cos(game.camYaw) * dist);
       camPos.copy(desired);
       game.camSnap = false;
@@ -2758,7 +3068,7 @@ function updateCamera(dt, t) {
     }
     camLook.set(
       player.pos.x + Math.sin(game.camYaw) * lookAhead,
-      lookY,
+      player.pos.y + lookY + (player.grade || 0) * lookAhead * 0.7,
       player.pos.z + Math.cos(game.camYaw) * lookAhead);
     camera.lookAt(camLook);
     var baseFov = view === 'close' ? 64 : (view === 'top' ? 55 : 62);
@@ -2832,6 +3142,7 @@ function animate() {
       c.position.x += dt * 1.7;
       if (c.position.x > 560) c.position.x = -560;
     });
+    if (ferrisWheel) ferrisWheel.rotation.z += dt * 0.12;
 
     if (game.state === 'countdown') {
       stepCountdown(dt);
@@ -2859,6 +3170,7 @@ function animate() {
       player.speed = Math.max(0, player.speed - 9 * dt);
       player.pos.x += Math.sin(player.heading) * player.speed * dt;
       player.pos.z += Math.cos(player.heading) * player.speed * dt;
+      player.pos.y = nearestSample(player).p.y;
       syncModels(dt, t);
     } else if (game.state === 'title') {
       syncModels(dt, t);
