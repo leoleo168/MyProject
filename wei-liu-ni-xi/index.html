@@ -585,7 +585,7 @@ container.appendChild(renderer.domElement);
 
 var scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xa8cbe8, 230, 1080);
-var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2200);
+var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.35, 2200);
 camera.position.set(24, 10, 176);
 
 var hemi = new THREE.HemisphereLight(0xcfe6ff, 0x4d7a45, 0.95);
@@ -774,7 +774,7 @@ var TRACKS = [
              hemiSky: 0xd8ecff, hemiGround: 0x4a7040, hemiInt: 0.95,
              sun: 0xfff3da, sunInt: 2.5, sunDir: [0.5, 1.0, 0.3], ground: 'grass',
              roof: 0xb0232a, bannerBg: '#123524', bannerStripe: '#d8232a',
-             pine: 0x1d6032, round: 0x3c8a44, trees: 320, pineRatio: 0.62,
+             pine: 0x1d6032, round: 0x3c8a44, trees: 260, pineRatio: 0.62,
              treeClearance: 34, treeCenter: [0, -15],
              mountain: 0x6d8fae, snow: 0xeaf3fa, water: false,
              kerbTint: 0xffffff, barrierTint: 0xf2f4f6 } }
@@ -983,9 +983,9 @@ function skirtRibbon(side, mat, bridge) {
     /* vertex order flips with side so the face normal points
        outward and up on both embankments (not into the hill) */
     var firstOff = side > 0 ? botOff : topOff;
-    var firstY = side > 0 ? botY : sm.p.y + 0.01;
+    var firstY = side > 0 ? botY : sm.p.y - 0.055;
     var secondOff = side > 0 ? topOff : botOff;
-    var secondY = side > 0 ? sm.p.y + 0.01 : botY;
+    var secondY = side > 0 ? sm.p.y - 0.055 : botY;
     pos.push(sm.p.x + sm.n.x * firstOff, firstY, sm.p.z + sm.n.z * firstOff);
     pos.push(sm.p.x + sm.n.x * secondOff, secondY, sm.p.z + sm.n.z * secondOff);
     var v = (i * DS) / 9;
@@ -1042,12 +1042,12 @@ function buildTrackScenery(track) {
   var shoulderMat = new THREE.MeshStandardMaterial({
     map: GROUND_TEXES[theme.ground], roughness: 1
   });
-  trackGroup.add(ribbon(WALL_OFF + 1.3, -(WALL_OFF + 1.3), -0.03, -0.03, 9, shoulderMat));
+  trackGroup.add(ribbon(WALL_OFF + 1.3, -(WALL_OFF + 1.3), -0.06, -0.06, 9, shoulderMat));
   trackGroup.add(ribbon(ROAD_HALF, -ROAD_HALF, 0, 0, 14,
     new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.94, metalness: 0 })));
   var kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, color: theme.kerbTint, roughness: 0.85 });
-  trackGroup.add(ribbon(ROAD_HALF + 1.15, ROAD_HALF, 0.015, 0.015, 4.4, kerbMat));
-  trackGroup.add(ribbon(-ROAD_HALF, -ROAD_HALF - 1.15, 0.015, 0.015, 4.4, kerbMat));
+  trackGroup.add(ribbon(ROAD_HALF + 1.15, ROAD_HALF, 0.03, 0.03, 4.4, kerbMat));
+  trackGroup.add(ribbon(-ROAD_HALF, -ROAD_HALF - 1.15, 0.03, 0.03, 4.4, kerbMat));
   var wallMat = new THREE.MeshStandardMaterial({
     map: barrierTex, color: theme.barrierTint, roughness: 0.7, side: THREE.DoubleSide
   });
@@ -1099,13 +1099,11 @@ function buildTrackScenery(track) {
       var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 21, 8), fwMat);
       leg.position.set(side * 4.6, 9.5, 0);
       leg.rotation.z = side * 0.24;
-      leg.castShadow = true;
       fw.add(leg);
     });
     var wheel = new THREE.Group();
     wheel.position.y = 19;
     var rim = new THREE.Mesh(new THREE.TorusGeometry(16, 0.38, 10, 48), fwMat);
-    rim.castShadow = true;
     wheel.add(rim);
     var rim2 = new THREE.Mesh(new THREE.TorusGeometry(11.5, 0.22, 8, 40), fwAccent);
     wheel.add(rim2);
@@ -1122,7 +1120,6 @@ function buildTrackScenery(track) {
       var cabin = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.2),
         new THREE.MeshStandardMaterial({ color: cabinCols[cb % cabinCols.length], roughness: 0.5 }));
       cabin.position.set(Math.cos(ang) * 16, Math.sin(ang) * 16 - 1.6, 0);
-      cabin.castShadow = true;
       wheel.add(cabin);
     }
     fw.add(wheel);
@@ -1140,7 +1137,7 @@ function buildTrackScenery(track) {
   checkerTex.repeat.set(3.5, 1);
   line.rotation.x = -Math.PI / 2;
   line.rotation.z = Math.atan2(sm.t.x, sm.t.z);
-  line.position.set(sm.p.x, sm.p.y + 0.02, sm.p.z);
+  line.position.set(sm.p.x, sm.p.y + 0.045, sm.p.z);
   line.receiveShadow = true;
   trackGroup.add(line);
 })();
@@ -1524,7 +1521,7 @@ function buildCar(colorHex, accentHex, isPlayer) {
     depthWrite: false, side: THREE.DoubleSide
   });
   var ringMesh = new THREE.Mesh(ringGeo, ringMat);
-  ringMesh.position.y = 0.035;
+  ringMesh.position.y = 0.06;
   ringMesh.renderOrder = 2;
   car.add(ringMesh);
 
@@ -2667,7 +2664,7 @@ function syncModels(dt, t) {
     m.body.rotation.z = steerVis * sr * 0.045 + r.yawKick * 0.35;
     m.body.rotation.x = (r.isPlayer && input.brake && r.speed > 2) || r.braking ? 0.022
       : ((r.isPlayer && r.throttleVis) || r.nitroOn ? -0.014 : 0);
-    m.body.position.y = Math.sin(t * 31 + r.rank * 2.1) * 0.008 * sr + (r.offRoad && Math.abs(r.speed) > 8 ? Math.sin(t * 47) * 0.03 : 0);
+    m.body.position.y = Math.sin(t * 18 + r.rank * 2.1) * 0.005 * sr + (r.offRoad && Math.abs(r.speed) > 8 ? Math.sin(t * 47) * 0.03 : 0);
     m.tailMat.emissiveIntensity = ((r.isPlayer && input.brake) || r.braking) ? 2.6 : 0.55;
     var boosting = (r.isPlayer && game.boosting) || r.nitroOn;
     m.flames.forEach(function (f, fi) {
@@ -3118,7 +3115,7 @@ function stepCountdown(dt) {
 var lastFrameNow = performance.now();
 var animStartNow = lastFrameNow;
 var accumulator = 0;
-var STEP = 1 / 60;
+var STEP = 1 / 120;
 function animate() {
   requestAnimationFrame(animate);
   try {
@@ -3130,8 +3127,8 @@ function animate() {
     /* Step quality down if frames stay slow (ignore tab-switch gaps). */
     if (rawDt < 0.5 && qualityLevel < 3) {
       qualityFrames++; qualityTime += rawDt;
-      if (now - qualityWindowStart > 2500) {
-        if (qualityFrames > 0 && qualityTime / qualityFrames > 0.034) {
+      if (now - qualityWindowStart > 1800) {
+        if (qualityFrames > 0 && qualityTime / qualityFrames > 0.0215) {
           applyQuality(qualityLevel + 1);
         }
         qualityFrames = 0; qualityTime = 0; qualityWindowStart = now;
@@ -3150,7 +3147,7 @@ function animate() {
     } else if (game.state === 'racing') {
       accumulator += dt;
       var guard = 0;
-      while (accumulator >= STEP && guard++ < 6) {
+      while (accumulator >= STEP && guard++ < 12) {
         game.time += STEP;
         computeSlip(STEP);
         stepPlayer(STEP);
@@ -3159,7 +3156,7 @@ function animate() {
         stepCollisions(STEP);
         accumulator -= STEP;
       }
-      if (guard >= 6) accumulator = 0;
+      if (guard >= 12) accumulator = 0;
       updateRanks();
       syncModels(dt, t);
       updateHUD();
@@ -3181,9 +3178,14 @@ function animate() {
     updateStreaks(dt);
     updateCamera(dt, t);
 
-    /* sun shadow frustum follows the player */
-    sun.position.copy(player.pos).addScaledVector(SUN_DIR, 190);
-    sun.target.position.copy(player.pos);
+    /* sun shadow frustum follows the player, snapped to a grid so
+       shadow edges do not shimmer as the frustum slides */
+    var snap = 0.35;
+    sun.target.position.set(
+      Math.round(player.pos.x / snap) * snap,
+      Math.round(player.pos.y / snap) * snap,
+      Math.round(player.pos.z / snap) * snap);
+    sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 190);
     sun.target.updateMatrixWorld();
 
     var sr = clamp(Math.abs(player.speed) / 50, 0, 1.25);
