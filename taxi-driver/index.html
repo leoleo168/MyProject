@@ -102,7 +102,11 @@
     letter-spacing:1px; }
   #speedo .tickLbl { font-size:16px; font-weight:700; fill:rgba(255,255,255,.88); }
 
-  #toast { left:calc(50% - 56px); bottom:calc(150px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  /* notifications sit above the rescue / oil-can button row
+     (bottom 158px) so a fuel or weather toast is never covered
+     by a button; the order button itself moved to the corner
+     button column (see #orderBtn) for the same reason */
+  #toast { left:calc(50% - 56px); bottom:calc(218px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     transform:translateX(-50%) translateY(8px); padding:10px 18px; font-size:16px; font-weight:600;
     opacity:0; transition:opacity .25s, transform .25s; max-width:92vw; text-align:center; }
   #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
@@ -151,6 +155,13 @@
     box-shadow:0 6px 20px rgba(0,0,0,.4); }
   #rescueBtn { background:#e05252; color:#fff; }
   #oilBtn { background:#3f7fbf; color:#fff; }
+  /* keyboard hint riding on the button itself; touch players
+     just tap it, so the key cap hides there */
+  .keyCap { display:inline-grid; place-items:center; width:26px; height:26px;
+    margin-right:9px; vertical-align:-7px; border-radius:7px;
+    background:rgba(255,255,255,.92); color:#1d4e79; font-size:15px; font-weight:900;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.25); }
+  body.touch .keyCap { display:none; }
   #rescueBtn:active, #oilBtn:active { transform:translateX(-50%) scale(.96); }
   body.touch #rescueBtn, body.touch #oilBtn { left:calc(50% + 84px);
     bottom:calc(274px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
@@ -218,13 +229,28 @@
   .orderCard.noSeat { opacity:.55; filter:grayscale(.7); }
   .orderCard.noSeat .acceptBtn { background:rgba(255,255,255,.16); color:rgba(255,255,255,.75);
     cursor:not-allowed; font-size:13px; }
-  #orderBtn { position:fixed; z-index:12; left:calc(50% - 178px); transform:translateX(-50%);
-    bottom:calc(158px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  /* order entry lives in the top-right corner button column,
+     under the radio button (same 52px rhythm): parked in the
+     bottom centre it covered the weather / fuel toasts */
+  #orderBtn { position:fixed; z-index:12; right:10px;
+    top:calc(322px + env(safe-area-inset-top,0px));
     min-height:48px; padding:10px 22px; border:none; border-radius:999px; cursor:pointer;
     background:#2e9e5b; color:#fff; font-size:16px; font-weight:900; font-family:inherit;
     box-shadow:0 6px 20px rgba(0,0,0,.4); display:none; }
-  body.touch #orderBtn { left:calc(50% - 84px);
-    bottom:calc(274px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  /* short windows: the corner column would meet the big gauge,
+     so park it in the bottom-left corner above the minimap */
+  @media (max-height:620px) {
+    body:not(.touch) #orderBtn { right:auto; left:12px; top:auto;
+      bottom:calc(176px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  }
+  /* landscape phones are too short for the corner column (the
+     pedals own the bottom-right): keep the old raised spot
+     left of centre, clear of the landscape toast row */
+  @media (orientation:landscape) and (max-height:560px) {
+    body.touch #orderBtn { right:auto; left:calc(50% - 84px);
+      transform:translateX(-50%); top:auto;
+      bottom:calc(274px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  }
   @media (max-width:760px) {
     #orderCards { grid-template-columns:1fr 1fr; }
     #orderPanel { max-height:56dvh; overflow:auto; }
@@ -586,8 +612,8 @@
   <div id="orderCards"></div>
 </div>
 <button id="rescueBtn">🆘 道路救援：免費送 8L 油</button>
-<button id="oilBtn">🛢️ 倒入備用油 +10L</button>
-<div class="hud plate" id="hint"><b>WASD</b> 移動/開車　<b>F</b> 上下車　<b>E</b> 加油/買東西　<b>O</b> 訂單　<b>X</b> 放棄訂單　<b>滑鼠</b>轉鏡頭　<b>S</b> 煞車/倒車　<b>空白鍵</b>甩尾　<b>B</b> 買車　<b>C</b> 視角　<b>R</b> 電台　<b>Esc</b> 放開滑鼠</div>
+<button id="oilBtn"><span class="keyCap">Q</span>🛢️ 倒入備用油 +10L</button>
+<div class="hud plate" id="hint"><b>WASD</b> 移動/開車　<b>F</b> 上下車　<b>E</b> 加油/買東西　<b>Q</b> 倒備用油　<b>O</b> 訂單　<b>X</b> 放棄訂單　<b>滑鼠</b>轉鏡頭　<b>S</b> 煞車/倒車　<b>空白鍵</b>甩尾　<b>B</b> 買車　<b>C</b> 視角　<b>R</b> 電台　<b>Esc</b> 放開滑鼠</div>
 
 <div id="touchUI">
   <div class="tbtn" id="joyBase"><div id="joyKnob"></div></div>
@@ -637,7 +663,7 @@
     </div>
     <div class="helpSec">
       <h2>⛽ 加油與商店</h2>
-      <p>車子會耗油（腳踏車不用油！）下車走到<b>加油機</b>旁按 <b>E</b> 加油，工業區最便宜。<b>備用油桶</b>也在加油站買，沒油時走到車旁就能倒進去。</p>
+      <p>車子會耗油（腳踏車不用油！）下車走到<b>加油機</b>旁按 <b>E</b> 加油，工業區最便宜。<b>備用油桶</b>也在加油站買，沒油時走到車旁按 <b>Q</b>（或點畫面上的「倒入備用油」按鈕）就能倒進去。</p>
       <p>下車去<b>便利商店</b>買熱咖啡、車內芳香劑、鮪魚飯糰，客人小費更多、走路更快。</p>
     </div>
     <div class="helpSec">
@@ -1197,7 +1223,7 @@ var SHOP_ITEMS=[
 ];
 var GAS_ITEMS=[
  {id:'oilcan',icon:'🛢️',name:'備用油桶',price:60,
-  desc:'隨身帶著 10L 油，沒油時走到車旁就能倒進去（最多帶 1 桶）。'}
+  desc:'隨身帶著 10L 油，沒油時走到車旁按 Q（或點畫面上的按鈕）倒進去（最多帶 1 桶）。'}
 ];
 
 /* ---------- renderer / scene ---------- */
@@ -1236,15 +1262,46 @@ function canvasTex(w,h,draw){
   draw(c.getContext('2d'),w,h);
   var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
+/* facade texture plus a matching emissive texture (black wall,
+   warm lit windows only) so buildings glow from their windows
+   at night instead of turning into black slabs; the emissive
+   intensity is driven by the day/night system */
 function facadeTex(base,win){
-  return canvasTex(128,256,function(g){
+  var lit=[];
+  var tex=canvasTex(128,256,function(g){
     g.fillStyle=base;g.fillRect(0,0,128,256);
     for(var y=0;y<8;y++)for(var x=0;x<4;x++){
-      g.fillStyle=Math.random()<0.18?'#ffe9a8':win;
+      var on=Math.random()<0.24;lit.push(on);
+      g.fillStyle=on?'#ffe9a8':win;
       g.fillRect(10+x*30,12+y*30,18,20);
       g.fillStyle='rgba(255,255,255,.25)';g.fillRect(10+x*30,12+y*30,18,5);
     }
   });
+  tex.emissiveTex=canvasTex(128,256,function(g){
+    g.fillStyle='#000';g.fillRect(0,0,128,256);
+    var i=0;
+    for(var y=0;y<8;y++)for(var x=0;x<4;x++,i++){
+      if(!lit[i])continue;
+      g.fillStyle='#ffca7a';g.fillRect(10+x*30,12+y*30,18,20);
+    }
+  });
+  return tex;
+}
+function facadeMat(tex){
+  var m=new THREE.MeshStandardMaterial({map:tex,roughness:.85,
+    emissive:0xffffff,emissiveMap:tex.emissiveTex,emissiveIntensity:0});
+  WINDOW_GLOW_MATS.push(m);
+  return m;
+}
+/* plain-coloured surfaces (warehouse walls, house walls, vehicle
+   paint) get a faint own-colour emissive at night, driven with
+   the paint registry, so they keep a readable silhouette */
+function sheenMat(color,roughness,metalness){
+  var m=new THREE.MeshStandardMaterial({color:color,
+    roughness:roughness===undefined?.85:roughness,
+    metalness:metalness||0,emissive:color,emissiveIntensity:0});
+  CAR_PAINT_MATS.push(m);
+  return m;
 }
 var FACADE=[facadeTex('#d9c9ae','#5a6b7a'),facadeTex('#c4b49a','#4a5a6a'),facadeTex('#b8c4c9','#54626e'),
             facadeTex('#d6b8a6','#5f6a72'),facadeTex('#aebfae','#4c5e58'),facadeTex('#cbb8d0','#5a5468')];
@@ -1297,20 +1354,35 @@ var MAT={
   doorDark:new THREE.MeshStandardMaterial({color:0x2e343a,roughness:.7})
 };
 /* shared lamp materials: the day/night system drives their
-   emissive intensity (and the streetlight glow sprites) together,
+   emissive intensity and the streetlight ground pools together,
    so every lamp in the city brightens at dusk without per-lamp
    lights — one spotlight on the player's vehicle is the only
-   real light added at night, which keeps phones happy */
-var LAMP_GLOW_MAT=new THREE.SpriteMaterial({
-  map:canvasTex(128,128,function(g){
-    var gr=g.createRadialGradient(64,64,2,64,64,64);
-    gr.addColorStop(0,'rgba(255,230,160,0.9)');
-    gr.addColorStop(0.35,'rgba(255,210,120,0.35)');
-    gr.addColorStop(1,'rgba(255,210,120,0)');
-    g.fillStyle=gr;g.fillRect(0,0,128,128);
-  }),
-  transparent:true,opacity:0,depthWrite:false,
-  blending:THREE.AdditiveBlending});
+   real light added at night, which keeps phones happy. Each
+   streetlight throws a flat additive pool of light on the
+   asphalt under its arm (radial-gradient texture, fading to
+   nothing at the rim) instead of a floating glow sprite: the
+   pool is what actually lights the road surface at night. */
+var LAMP_GLOW_TEX=canvasTex(128,128,function(g){
+  var gr=g.createRadialGradient(64,64,2,64,64,64);
+  gr.addColorStop(0,'rgba(255,232,170,0.95)');
+  gr.addColorStop(0.35,'rgba(255,214,130,0.42)');
+  gr.addColorStop(0.7,'rgba(255,205,115,0.14)');
+  gr.addColorStop(1,'rgba(255,205,115,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+});
+var LAMP_POOL_MAT=new THREE.MeshBasicMaterial({
+  map:LAMP_GLOW_TEX,transparent:true,opacity:0,depthWrite:false,
+  blending:THREE.AdditiveBlending,fog:false});
+var STREETLIGHTS=[]; // {x,z,dx,dz,s} pole pos, arm dir, height scale
+var lampPoolMesh=null;
+/* night-readability registries, driven together in
+   applyEnvironment: lit building windows, a faint own-colour
+   sheen on vehicle paint so bodies read as silhouettes instead
+   of black cutouts, and the traffic cars' headlight fans */
+var WINDOW_GLOW_MATS=[],CAR_PAINT_MATS=[],trafficFans=[];
+var TRAFFIC_FAN_MAT=new THREE.MeshBasicMaterial({
+  vertexColors:true,transparent:true,opacity:0,depthWrite:false,
+  blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
 var VEHICLE_HL_MAT=new THREE.MeshStandardMaterial(
   {color:0xfff6cf,emissive:0xffedb0,emissiveIntensity:.9});
 var VEHICLE_TL_MAT=new THREE.MeshStandardMaterial(
@@ -1369,16 +1441,64 @@ function makeTree(x,z,s){
   c2.position.set(0.8,2.2,0.4);c2.castShadow=true;g.add(c2);
   scene.add(g);
 }
-function makeLight(x,z){
-  if(onRoadway(x,z,0.9))return; // never in a lane or junction
-  var g=new THREE.Group();g.position.set(x,0,z);
-  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,5.6,8),MAT.pole);
-  pole.position.y=2.8;pole.castShadow=true;g.add(pole);
-  var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),MAT.lamp);
-  bulb.position.y=5.7;g.add(bulb);
-  var glow=new THREE.Sprite(LAMP_GLOW_MAT);
-  glow.scale.set(3.4,3.4,1);glow.position.y=5.7;g.add(glow);
-  scene.add(g);
+/* Register a streetlight: pole on the sidewalk, arm reaching
+   toward the nearest roadway, lamp head over the curb and a
+   pool of light on the asphalt below it. Nothing is built yet —
+   buildStreetlights() instances every registered lamp in four
+   draw calls (poles / arms / heads / pools) once the city is
+   planted, so a hundred-plus lamps cost no per-lamp lights and
+   almost no draw calls. Returns false when the spot is refused
+   (in a lane, or too close to a lamp already registered), so
+   planting code can try the other side of the street. */
+function makeLight(x,z,s){
+  if(onRoadway(x,z,0.9))return false; // never in a lane or junction
+  for(var i=0;i<STREETLIGHTS.length;i++)
+    if(dist2d(x,z,STREETLIGHTS[i].x,STREETLIGHTS[i].z)<11)return false;
+  var near=nearestRoadSeg(x,z),dx=0,dz=1;
+  if(near&&near.dist>0.2){
+    dx=(near.px-x)/near.dist;dz=(near.pz-z)/near.dist;
+  }
+  STREETLIGHTS.push({x:x,z:z,dx:dx,dz:dz,s:s||1});
+  return true;
+}
+function buildStreetlights(){
+  var n=STREETLIGHTS.length;if(!n)return;
+  var poles=new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.09,0.13,5.6,8),MAT.pole,n);
+  var arms=new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.09,0.09,2.5),MAT.pole,n);
+  var heads=new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.26,12,10),MAT.lamp,n);
+  lampPoolMesh=new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1,1),LAMP_POOL_MAT,n);
+  var dummy=new THREE.Object3D();
+  STREETLIGHTS.forEach(function(L,i){
+    var yaw=Math.atan2(L.dx,L.dz),topY=5.6*L.s;
+    dummy.rotation.set(0,0,0);dummy.scale.set(1,L.s,1);
+    dummy.position.set(L.x,topY/2,L.z);
+    dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix);
+    dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,L.s);
+    dummy.position.set(L.x+L.dx*1.15*L.s,topY-0.05,L.z+L.dz*1.15*L.s);
+    dummy.updateMatrix();arms.setMatrixAt(i,dummy.matrix);
+    dummy.scale.set(1,0.72,1.35);
+    dummy.position.set(L.x+L.dx*2.3*L.s,topY-0.12,L.z+L.dz*2.3*L.s);
+    dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+    /* pool centred a little past the lamp head so most of the
+       light lands on the asphalt, not the sidewalk; just above
+       the dashes (0.095) and puddles (0.105), below the player
+       headlight fan in render order */
+    dummy.rotation.set(-Math.PI/2,0,0);
+    var d=17.5*L.s;
+    dummy.scale.set(d,d,1);
+    dummy.position.set(L.x+L.dx*3.1*L.s,0.11,L.z+L.dz*3.1*L.s);
+    dummy.updateMatrix();lampPoolMesh.setMatrixAt(i,dummy.matrix);
+  });
+  [poles,arms,heads,lampPoolMesh].forEach(function(m){
+    m.instanceMatrix.needsUpdate=true;scene.add(m);
+  });
+  poles.castShadow=true;arms.castShadow=true;
+  lampPoolMesh.renderOrder=1;
+  lampPoolMesh.visible=false; // applyEnvironment lights it at dusk
 }
 /* double-faced sign board: text readable (not mirrored) from both
    sides; ry is the direction the front face looks toward */
@@ -1425,8 +1545,8 @@ function makeLandmark(p){
   var g=new THREE.Group();
   g.position.set(p.bx,0,p.bz);g.rotation.y=p.ry;scene.add(g);
   var tex=facadeTex('#'+new THREE.Color(p.color).getHexString(),'#46545f');
-  var wall=new THREE.MeshStandardMaterial({map:tex,roughness:.85});
-  var plain=new THREE.MeshStandardMaterial({color:p.color,roughness:.85});
+  var wall=facadeMat(tex);
+  var plain=sheenMat(p.color,.85);
   var b;
   if(p.district==='ind'){
     b=new THREE.Mesh(new THREE.BoxGeometry(p.w,p.h,p.d),[plain,plain,MAT.roofDark,MAT.roofDark,plain,plain]);
@@ -1500,13 +1620,15 @@ function makeLandmark(p){
 }
 function makeHouse(x,z,ry,color){
   var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
-  var wall=new THREE.MeshStandardMaterial({color:color,roughness:.9});
+  var wall=sheenMat(color,.9);
   var b=box(8,3.6,7,wall,0,1.8,0,g);
   var roof=gableRoof(8.8,7.8,2.4,new THREE.MeshStandardMaterial({
     color:pick([0x9a5a44,0x7a6a5a,0x5f7a8c,0xa86a4a]),roughness:.9}));
   roof.position.y=3.6;g.add(roof);
   box(1.1,2.2,0.14,MAT.doorDark,0,1.1,3.55,g);
-  var winMat=new THREE.MeshStandardMaterial({color:0xbfd9e8,roughness:.3,metalness:.2});
+  var winMat=new THREE.MeshStandardMaterial({color:0xbfd9e8,roughness:.3,
+    metalness:.2,emissive:0xffca7a,emissiveIntensity:0});
+  WINDOW_GLOW_MATS.push(winMat); // house windows light up at night
   box(1.5,1.2,0.12,winMat,-2.3,2.0,3.55,g);
   box(1.5,1.2,0.12,winMat,2.3,2.0,3.55,g);
   box(0.55,1.3,0.55,new THREE.MeshStandardMaterial({color:0xa85a4a,roughness:.9}),2.6,5.2,-1.2,g);
@@ -1519,7 +1641,7 @@ function makeHouse(x,z,ry,color){
 }
 function makeTower(x,z,ry,w,d,h){
   var tex=pick(FACADE);
-  var mat=new THREE.MeshStandardMaterial({map:tex,roughness:.85});
+  var mat=facadeMat(tex);
   var b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[mat,mat,MAT.roofDark,MAT.roofDark,mat,mat]);
   b.position.set(x,h/2,z);b.rotation.y=ry;b.castShadow=true;b.receiveShadow=true;scene.add(b);
   var cap=box(w*0.45,1.4,d*0.45,MAT.roofDark,x,h+0.7,z);
@@ -1528,7 +1650,7 @@ function makeTower(x,z,ry,w,d,h){
 }
 function makeWarehouse(x,z,ry,w,d,h,color){
   var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
-  var plain=new THREE.MeshStandardMaterial({color:color,roughness:.9});
+  var plain=sheenMat(color,.9);
   var b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[plain,plain,MAT.roofDark,MAT.roofDark,plain,plain]);
   b.position.y=h/2;b.castShadow=true;b.receiveShadow=true;g.add(b);
   var roof=gableRoof(w+0.7,d+0.7,1.5,MAT.roofDark);roof.position.y=h;g.add(roof);
@@ -1552,8 +1674,8 @@ function makeTruck(x,z,ry,color){
   // a lot rather than abandoned in a traffic lane
   flatSlab(4.8,11,MAT.concrete,x,z,ry,0.035).castShadow=false;
   var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
-  box(2.4,2.7,6.5,new THREE.MeshStandardMaterial({color:0xe8ecee,roughness:.6}),0,1.95,-1.2,g);
-  box(2.3,1.9,2.0,new THREE.MeshStandardMaterial({color:color,roughness:.5}),0,1.35,3.1,g);
+  box(2.4,2.7,6.5,sheenMat(0xe8ecee,.6),0,1.95,-1.2,g);
+  box(2.3,1.9,2.0,sheenMat(color,.5),0,1.35,3.1,g);
   box(2.1,0.9,0.14,new THREE.MeshStandardMaterial({color:0x2c3e4c,roughness:.2}),0,1.85,4.12,g);
   [[-1.05,3.2],[1.05,3.2],[-1.05,-2.6],[1.05,-2.6]].forEach(function(o){
     var w=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.35,14),MAT.doorDark);
@@ -2199,11 +2321,8 @@ function buildFacility(f){
   // houses along cul-de-sacs
   [[-167.5,77,0],[-167.5,99,Math.PI],[-128,132,Math.PI/2],[-108,132,-Math.PI/2]]
   .forEach(function(h){makeHouse(h[0],h[1],h[2],pick(houseColors));});
-  for(var la=22.5;la<360;la+=45){
-    var lp=resRingPoint(la,6.3);
-    if(!PLACES.some(function(pl){return dist2d(lp.x,lp.z,pl.cx,pl.cz)<8;}))
-      makeLight(lp.x,lp.z);
-  }
+  /* residential ring streetlights are planted with the rest of
+     the city-wide lamps after the facilities (below) */
 
   /* industrial extras: factory, containers, trucks, chimneys */
   makeWarehouse(83,73,Math.PI/2,13.6,8,8,0x9aa5ad);
@@ -2223,14 +2342,69 @@ function buildFacility(f){
   [[89.4,64.5],[150,100],[170,132],[89.4,125]].forEach(function(p){
     makeLight(p[0],p[1]); // sidewalk corners (one used to sit mid-road at x=96)
   });
-  // highway lights on the outer shoulder
-  for(var hd=-90;hd<270;hd+=30){
-    var hlp=hwyPoint(hd+15,10.6);makeLight(hlp.x,hlp.z);
-  }
+  /* highway lights are planted with the city-wide lamps below */
 
   /* gas stations & convenience stores (before trees, so their
      colliders keep the forecourts clear) */
   FACILITIES.forEach(buildFacility);
+
+  /* Streetlights along every road, not just the commercial
+     corners planted above: mid-block lamps alternating sides,
+     industrial intersection corners, and denser rings on the
+     residential street and the highway (alternating inner /
+     outer shoulder). A candidate is refused inside a building
+     or facility forecourt, on a destination curb / door path,
+     or in a lane (makeLight checks the roadway and spacing);
+     when one side is refused the other side is tried, so a
+     warehouse frontage never leaves a whole block dark. */
+  function lampSpotOK(x,z){
+    if(pointInColliders(x,z,0.7))return false;
+    if(FACILITIES.some(function(f){
+      return dist2d(x,z,f.x,f.z)<f.clearR;}))return false;
+    if(PLACES.some(function(pl){
+      return dist2d(x,z,pl.cx,pl.cz)<7||
+             dist2d(x,z,pl.doorX,pl.doorZ)<7;}))return false;
+    return true;
+  }
+  // industrial intersection corners, quadrant rotating per junction
+  [96,132,156].forEach(function(x,xi){[58,88,118].forEach(function(z,zi){
+    var q=(xi+zi)%4,sx=(q===0||q===3)?1:-1,sz=q<2?1:-1;
+    if(!lampSpotOK(x+sx*7.6,z+sz*7.2)||
+       !makeLight(x+sx*7.6,z+sz*7.2)){
+      if(lampSpotOK(x-sx*7.6,z-sz*7.2))
+        makeLight(x-sx*7.6,z-sz*7.2);
+    }
+  });});
+  // mid-block lamps on every straight street / avenue / lane
+  ROAD_SEGS.forEach(function(seg,si){
+    if(seg.curve||seg.type==='highway'||seg.len<15)return;
+    var ux=(seg.bx-seg.ax)/seg.len,uz=(seg.bz-seg.az)/seg.len;
+    var rx=-uz,rz=ux,off=seg.w/2+1.8;
+    var count=Math.max(1,Math.round(seg.len/28));
+    for(var k=0;k<count;k++){
+      var along=(k+0.5)*seg.len/count;
+      var side=((k+si)%2)?1:-1,placed=false;
+      [side,-side].forEach(function(sd){
+        if(placed)return;
+        var x=seg.ax+ux*along+rx*off*sd;
+        var z=seg.az+uz*along+rz*off*sd;
+        if(lampSpotOK(x,z)&&makeLight(x,z))placed=true;
+      });
+    }
+  });
+  // residential ring: every 15 degrees, alternating outer / inner
+  for(var ra2=0;ra2<360;ra2+=15){
+    var outer=(ra2/15)%2===0;
+    var rp=resRingPoint(ra2+7.5,outer?6.3:-6.3);
+    if(lampSpotOK(rp.x,rp.z))makeLight(rp.x,rp.z);
+  }
+  // ring highway: taller lamps every 15 degrees, alternating
+  // shoulders (the sparser outer ring planted above dedupes)
+  for(var ha2=0;ha2<360;ha2+=15){
+    var hOuter=(ha2/15)%2===0;
+    var hp2=hwyPoint(ha2,hOuter?10.6:-10.6);
+    if(lampSpotOK(hp2.x,hp2.z))makeLight(hp2.x,hp2.z,1.3);
+  }
 
   /* trees: scattered, but never on a road or inside a building */
   var treeSpots=[];
@@ -2249,6 +2423,8 @@ function buildFacility(f){
     var near=nearestRoadSeg(p[0],p[1]);
     if(near&&near.dist<near.seg.w/2+2.6)return;
     if(pointInColliders(p[0],p[1],1.6))return;
+    if(STREETLIGHTS.some(function(L){
+      return dist2d(p[0],p[1],L.x,L.z)<2.4;}))return;
     if(FACILITIES.some(function(f){return dist2d(p[0],p[1],f.x,f.z)<f.clearR;}))return;
     // never in a destination boarding area (curb point + door path)
     if(PLACES.some(function(pl){
@@ -2268,6 +2444,7 @@ function buildFacility(f){
     scene.add(hill2);
   }
 })();
+buildStreetlights(); // instance every lamp planted in buildCity
 var clouds=[];
 var CLOUD_MAT=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92});
 (function makeClouds(){
@@ -2313,12 +2490,12 @@ var ENV={
     ENV.rain=w[1]==='rain'?1:0;ENV.cloud=w[1]==='sunny'?0:1;}
 })();
 var ENV_SKY=[ // [hour, sky, sunIntensity, hemiIntensity]
-  [0,0x0b1626,0.16,0.34],[4.5,0x132238,0.16,0.36],
-  [5.5,0x7d7f96,0.45,0.52],[6.5,0xf0b183,0.95,0.68],
+  [0,0x101e33,0.38,0.62],[4.5,0x16263e,0.38,0.64],
+  [5.5,0x7d7f96,0.50,0.62],[6.5,0xf0b183,0.95,0.70],
   [8,0x8fc3e8,1.9,0.92],[12,0x87bfe8,2.05,0.97],
-  [16,0x8ab8dd,1.85,0.92],[17.5,0xe8a06f,1.05,0.72],
-  [18.8,0xc96f5a,0.55,0.55],[19.8,0x2c3a55,0.22,0.40],
-  [21,0x0b1626,0.16,0.34],[24,0x0b1626,0.16,0.34]
+  [16,0x8ab8dd,1.85,0.92],[17.5,0xe8a06f,1.05,0.74],
+  [18.8,0xc96f5a,0.58,0.64],[19.8,0x2c3a55,0.42,0.62],
+  [21,0x101e33,0.38,0.62],[24,0x101e33,0.38,0.62]
 ];
 var _envC1=new THREE.Color(),_envC2=new THREE.Color(),
     _envGray=new THREE.Color(0x8d9aa5),_envNightGray=new THREE.Color(0x2a3646);
@@ -2473,9 +2650,12 @@ function applyEnvironment(){
   sun.color.setHex(0xfff2d8).lerp(_envC2.setHex(0xff9a55),ENV.warm*0.75);
   if(ENV.night>0.65)sun.color.setHex(0x9db8dd); // moonlight
   hemi.intensity=hemiI*(1-ENV.cloud*0.16);
-  hemi.color.setHex(0xcfe8ff).lerp(_envC2.setHex(0x33415e),ENV.night*0.8);
+  /* night ambient stays bright enough that buildings, vehicles
+     and pedestrians read as lit silhouettes, not black cutouts
+     (the streetlight pools do the road surface itself) */
+  hemi.color.setHex(0xcfe8ff).lerp(_envC2.setHex(0x54688a),ENV.night*0.75);
   hemi.groundColor.setHex(0x8a7f6a)
-    .lerp(_envC2.setHex(0x1c222b),ENV.night*0.8);
+    .lerp(_envC2.setHex(0x3d4148),ENV.night*0.75);
   /* sun path: east at dawn, high at noon, west at dusk; a fixed
      moon direction at night. Shadows off at night / heavy cloud */
   var az=(h-6)/12*Math.PI;
@@ -2485,14 +2665,26 @@ function applyEnvironment(){
   }else ENV.sunDir.set(-0.45,0.85,-0.3).normalize();
   sun.castShadow=ENV.daylight>0.10&&ENV.cloud<0.88;
   renderer.toneMappingExposure=
-    0.88+0.18*ENV.daylight-0.05*ENV.rain;
+    0.97+0.13*ENV.daylight-0.05*ENV.rain;
   /* lamps + headlights */
   ENV.lamp=clamp(ENV.night*0.95+ENV.warm*0.45+ENV.rain*0.35,0,1);
   ENV.headlight=clamp(ENV.night+ENV.warm*0.55+ENV.rain*0.45,0,1);
   MAT.lamp.emissiveIntensity=0.35+2.1*ENV.lamp;
-  LAMP_GLOW_MAT.opacity=0.62*ENV.lamp;
+  /* streetlight pools on the asphalt: full strength at night,
+     a whisper in daytime rain, gone in sunshine */
+  LAMP_POOL_MAT.opacity=0.46*ENV.lamp;
+  if(lampPoolMesh)lampPoolMesh.visible=ENV.lamp>0.02;
   VEHICLE_HL_MAT.emissiveIntensity=0.55+2.4*ENV.headlight;
   VEHICLE_TL_MAT.emissiveIntensity=0.6+1.5*ENV.headlight;
+  /* lit windows, vehicle paint sheen, traffic headlight fans */
+  var winGlow=0.95*ENV.night+0.3*ENV.warm;
+  for(var wi=0;wi<WINDOW_GLOW_MATS.length;wi++)
+    WINDOW_GLOW_MATS[wi].emissiveIntensity=winGlow;
+  for(var pi=0;pi<CAR_PAINT_MATS.length;pi++)
+    CAR_PAINT_MATS[pi].emissiveIntensity=0.11*ENV.night;
+  TRAFFIC_FAN_MAT.opacity=0.27*ENV.headlight;
+  for(var fi=0;fi<trafficFans.length;fi++)
+    trafficFans[fi].visible=ENV.headlight>0.04;
   if(headlightSpot){
     var bike=isBike();
     var weak=(bike&&currentCar().bikeStyle===0)?0.3:1;
@@ -2580,9 +2772,9 @@ applyEnvironment();updateEnvHud();
 /* ---------- people ---------- */
 function makePerson(cfg){
   var g=new THREE.Group();
-  var shirt=new THREE.MeshStandardMaterial({color:cfg.shirt,roughness:.85});
-  var pants=new THREE.MeshStandardMaterial({color:cfg.pants,roughness:.9});
-  var skin=new THREE.MeshStandardMaterial({color:cfg.skin,roughness:.65});
+  var shirt=sheenMat(cfg.shirt,.85);
+  var pants=sheenMat(cfg.pants,.9);
+  var skin=sheenMat(cfg.skin,.65);
   var hairM=new THREE.MeshStandardMaterial({color:cfg.hair,roughness:.9});
   /* two-segment limb: upper pivot -> lower pivot (knee / elbow) at
      y=-len1, so riders can bend at the knee instead of sticking a
@@ -2969,7 +3161,7 @@ function makeCar(bodyColor,isTaxi,style){
   style=style||0;
   var sp=CAR_BODY[style],W=sp.W,ext=carBodyLen(sp);
   var g=new THREE.Group();
-  var paint=new THREE.MeshStandardMaterial({color:bodyColor,roughness:.35,metalness:.25});
+  var paint=sheenMat(bodyColor,.35,.25); // faint own-colour sheen at night
   var dark=new THREE.MeshStandardMaterial({color:0x22262b,roughness:.6});
   /* light tint: the driver (and passengers) must read clearly
      through the glass from third person, not vanish into it */
@@ -3502,7 +3694,7 @@ function drawCarPreview(cv,def){
 function makeBike(def){
   var style=def.bikeStyle,wb=def.wheelR?def.wb:1.3,wr=def.wheelR;
   var g=new THREE.Group();
-  var paint=new THREE.MeshStandardMaterial({color:def.color,roughness:.35,metalness:.25});
+  var paint=sheenMat(def.color,.35,.25);
   var dark=new THREE.MeshStandardMaterial({color:0x22262b,roughness:.6});
   var seatM=new THREE.MeshStandardMaterial({color:0x2b2320,roughness:.85});
   var chrome=new THREE.MeshStandardMaterial({color:0xb9c0c6,roughness:.3,metalness:.8});
@@ -3795,6 +3987,14 @@ var passengerMeshes=[], seatedMeshes=[]; // one mesh per passenger (orders are 1
 var traffic=[];
 function trafficLoop(pts,maxSpeed,startIdx,color){
   var mesh=makeCar(color,false);
+  /* headlight spill on the road ahead, same flat fan as the
+     player's lamp (shared geometry/material, driven by
+     ENV.headlight) so traffic reads as lit vehicles at night,
+     not dark shapes with two dots */
+  var fan=new THREE.Mesh(headlightFanGeo(),TRAFFIC_FAN_MAT);
+  fan.position.set(0,0.105,2.0);fan.scale.set(0.82,1,0.78);
+  fan.renderOrder=2;fan.visible=false;
+  mesh.add(fan);trafficFans.push(fan);
   var i=startIdx%pts.length;
   var t={mesh:mesh,pts:pts,wp:(i+1)%pts.length,
     x:pts[i].x,z:pts[i].z,heading:0,speed:0,maxSpeed:maxSpeed};
@@ -4740,6 +4940,7 @@ window.addEventListener('keydown',function(e){
   if(e.repeat)return; // holding a key down must not retrigger one-shot actions
   if(k==='f')tryEnterExit();
   if(k==='e')interactKey();
+  if(k==='q')pourOilCanKey();
   if(k==='o')toggleOrdersPanel();
   if(k==='x')requestCancelOrder();
   if(k==='b')toggleGarage();
@@ -5152,6 +5353,22 @@ function pourOilCan(){
   toast('倒入備用油 '+added.toFixed(0)+'L，油量 '+G.fuel.toFixed(1)+'L，出發！',3200);
   updatePrompt();
   return true;
+}
+/* Q pours the spare oil can (the key cap shown on the button);
+   E near the car also pours via interactKey, but E opens the
+   pump panel first when a facility is in reach, so Q is the
+   unambiguous one. Silent when carrying no can. */
+function pourOilCanKey(){
+  if(!G.started||G.panelOpen||G.garageOpen||G.oilCan<1)return;
+  initAudio();
+  if(!needsFuel()){toast('腳踏車不用加油，備用油先留著',2400);return;}
+  if(G.mode!=='foot'){
+    toast('先下車走到車旁，再按 Q 倒入備用油',2600);return;}
+  if(dist2d(G.px,G.pz,G.tx,G.tz)>=currentCar().enterR+0.4){
+    toast('走到車旁再按 Q 倒入備用油',2400);return;}
+  if(G.fuel>=currentCar().tank-0.5){
+    toast('油箱還很滿，備用油先留著',2400);return;}
+  pourOilCan();
 }
 function buyItem(id){
   var item=null;
@@ -5879,8 +6096,10 @@ function syncOrderUI(){
      to catch — the player reported O simply did not open it.
      Opening the board pauses auto dispatch (see updateOrders);
      mid-trip it shows the current order and the auto/manual
-     switch, which takes effect from the next trip. The button
-     yields its spot to the rescue / oil-can buttons. */
+     switch, which takes effect from the next trip. It sits in
+     the top-right corner column so it never covers the weather
+     / fuel toasts, and still yields to the rescue / oil-can
+     buttons while those are up. */
   var rescueShowing=G.started&&needsFuel()&&
     ((G.fuel<=0.01&&carSpeed()<0.6)||
      (G.mode==='foot'&&G.oilCan>0&&G.fuel<currentCar().tank-0.5&&
