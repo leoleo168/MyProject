@@ -5656,25 +5656,103 @@ buildArch(-163,"折 返 點",0xc7512c);
   });
 })();
 
-/* 棕櫚樹、路燈（附風向旗）、燈籠串、電線桿 */
+/* 椰子樹、路燈（附風向旗）、燈籠串、電線桿
+   椰子樹重做：舊版樹幹是 5 節圓柱疊的，每節旋轉方向跟位移方向相反，
+   越疊越錯開、看起來像斷掉；樹葉是 8 片扁平錐體，排成一顆扁平的星星。
+   新版樹幹是一整根連續的錐形圓柱（只微傾、不分節），樹葉是沿弧線
+   先揚起再自然下垂的葉片，分上／中／下三層，椰子一串藏在樹冠正下方。 */
+var palmLeafMats=null;
+function palmFrondGeo(){
+  /* 一片椰子葉：脊線走二次貝茲弧（基部往上揚、葉尖垂到基部以下），
+     葉寬由基部漸寬再收尖，橫斷面做 V 形摺（中肋高、兩側下垂）。 */
+  return cachedGeo("palmFrond",function(){
+    var N=12,pos=[],idx=[],i,t,mt,bx,by,w,fold;
+    for(i=0;i<=N;i++){
+      t=i/N; mt=1-t;
+      bx=2*mt*t*1.15+t*t*3.05;
+      by=2*mt*t*1.02-t*t*1.08;
+      w=0.37*Math.pow(1-t,0.55)*Math.min(1,0.3+t*3.2);
+      fold=0.15*(w/0.37);
+      pos.push(bx,by-fold,-w, bx,by+0.05,0, bx,by-fold,w);
+      if(i<N){
+        var a=i*3;
+        idx.push(a,a+3,a+1, a+1,a+3,a+4, a+1,a+4,a+2, a+2,a+4,a+5);
+      }
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    return geo;
+  });
+}
+function palmRibGeo(){
+  /* 葉片中肋：跟脊線同一條弧的細管，從樹冠中心伸到葉尖 */
+  return cachedGeo("palmRib",function(){
+    var curve=new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0,0,0),
+      new THREE.Vector3(1.15,1.02,0),
+      new THREE.Vector3(3.05,-1.08,0));
+    return new THREE.TubeGeometry(curve,12,0.03,5,false);
+  });
+}
 function palmTree(x,z,lean){
   var g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
-  var px=0;
-  for(var i=0;i<5;i++){
-    var seg=cyl(0.17-i*0.018,0.2-i*0.018,1.35,0x8a6a48,px,0.65+i*1.28,0,g,8);
-    seg.rotation.z=lean; px+=Math.sin(lean)*1.28;
+  if(!palmLeafMats){
+    palmLeafMats=[0x43b04f,0x2f9e57,0x37b24d,0x27854a].map(function(c){
+      return new THREE.MeshStandardMaterial({color:c,roughness:0.9,
+        metalness:0.02,side:THREE.DoubleSide});
+    });
   }
-  var topY=6.55, topX=px;
-  for(var f=0;f<8;f++){
-    var pivot=new THREE.Group();
-    pivot.position.set(topX,topY,0); pivot.rotation.y=f/8*Math.PI*2+rand(-0.2,0.2);
-    var frond=new THREE.Mesh(new THREE.ConeGeometry(0.34,3.4,6),M(f%2?0x2e9e5b:0x37b24d,0.9));
-    frond.scale.z=0.16; frond.position.set(1.45,0.32,0);
-    frond.rotation.z=-1.92; frond.castShadow=true;
-    pivot.add(frond); g.add(pivot);
+  /* 連續樹幹：一整根由粗到細的圓柱，lean>0 時樹頂往 +x（街道）微傾。
+     圓柱沿 +y，rotation.z 要取 -lean，樹頂才會往 +x 倒。 */
+  var H=6.6, dirX=Math.sin(lean), dirY=Math.cos(lean);
+  var trunk=cyl(0.14,0.25,H,0x8a6a48,dirX*(H/2-0.2),dirY*(H/2-0.2),0,g,10);
+  trunk.rotation.z=-lean;
+  cyl(0.26,0.42,0.55,0x7a5c3e,0,0.22,0,g,10);   /* 樹根基部，包住樹幹下端 */
+  var topX=dirX*(H-0.2), topY=dirY*(H-0.2);
+  var bud=sph(0.3,0x5d8a3c,topX,topY-0.04,0,g);  /* 樹冠心，蓋住葉片基部 */
+  bud.scale.y=1.3;
+  /* 椰子一串，貼在樹冠正下方、被下層葉片半遮著 */
+  for(var c=0;c<6;c++){
+    var ca=c/6*Math.PI*2+0.4, cr=0.24+(c%2)*0.08;
+    var nut=sph(c%2?0.16:0.185,c===4?0x8a6d3b:0x6f9a3a,
+      topX+Math.cos(ca)*cr,topY-0.4-(c%3)*0.07,Math.sin(ca)*cr,g);
+    nut.scale.y=1.15;
   }
-  sph(0.2,0x6b8f3a,topX+0.25,topY-0.3,0.15,g);
-  sph(0.18,0x6b8f3a,topX-0.2,topY-0.34,-0.12,g);
+  var nutC=sph(0.17,0x7ba23f,topX,topY-0.55,0,g); nutC.scale.y=1.15;
+  /* 樹葉三層：上層年輕葉往上揚、中層平展、下層老葉下垂，
+     每層方位錯開，整棵樹冠是立體的，不再是扁平星星 */
+  var layers=[
+    {n:4,tilt:0.5,scale:0.8},
+    {n:6,tilt:0.14,scale:1.0},
+    {n:4,tilt:-0.32,scale:0.94}
+  ];
+  layers.forEach(function(layer,li){
+    for(var f=0;f<layer.n;f++){
+      var pivot=new THREE.Group();
+      pivot.position.set(topX,topY+0.08,0);
+      pivot.rotation.y=(f+li*0.5)/layer.n*Math.PI*2+rand(-0.16,0.16);
+      var holder=new THREE.Group();
+      holder.rotation.z=layer.tilt+rand(-0.07,0.07);
+      var sc=layer.scale*rand(0.92,1.06);
+      holder.scale.set(sc,sc,sc);
+      var frond=new THREE.Mesh(palmFrondGeo(),
+        palmLeafMats[(li+f)%palmLeafMats.length]);
+      frond.castShadow=true; holder.add(frond);
+      var rib=new THREE.Mesh(palmRibGeo(),M(0x2f7a3e,0.9));
+      holder.add(rib);
+      pivot.add(holder); g.add(pivot);
+    }
+  });
+  /* 樹冠中央一支還沒展開的新葉，往上直立 */
+  var spear=new THREE.Group();
+  spear.position.set(topX,topY+0.1,0); spear.rotation.y=rand(0,6.28);
+  var spearHolder=new THREE.Group();
+  spearHolder.rotation.z=1.02; spearHolder.scale.set(0.55,0.55,0.55);
+  var spearLeaf=new THREE.Mesh(palmFrondGeo(),palmLeafMats[0]);
+  spearLeaf.castShadow=true; spearHolder.add(spearLeaf);
+  spearHolder.add(new THREE.Mesh(palmRibGeo(),M(0x2f7a3e,0.9)));
+  spear.add(spearHolder); g.add(spear);
   colliders.push({x:x,z:z,r:0.45});
 }
 var flagCols=[0xe63973,0xff8c42,0xffd23f,0x2ec4a6,0x3a86ff];
