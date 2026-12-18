@@ -57,6 +57,23 @@
     clip-path:polygon(0 0,100% 0,100% 32%,0 32%,0 68%,100% 68%,100% 100%,0 100%); }
   #crosshair::after { top:50%; left:0; height:3px; width:100%; transform:translateY(-50%);
     clip-path:polygon(0 0,32% 0,32% 100%,0 100%,68% 0,100% 0,100% 100%,68% 100%); }
+  /* 精準槍開鏡：準心變細變長、中心點縮小 */
+  #crosshair { transition:width .13s ease, height .13s ease; }
+  #crosshair.scoped {
+    width:38px; height:38px;
+    background:radial-gradient(circle, #fff 1.2px, transparent 2px);
+  }
+  #crosshair.scoped::before, #crosshair.scoped::after { box-shadow:0 0 0 1px rgba(23,48,74,.8); }
+  #crosshair.scoped::before { width:1.5px;
+    clip-path:polygon(0 0,100% 0,100% 40%,0 40%,0 60%,100% 60%,100% 100%,0 100%); }
+  #crosshair.scoped::after { height:1.5px;
+    clip-path:polygon(0 0,40% 0,40% 100%,0 100%,60% 0,100% 0,100% 100%,60% 100%); }
+  /* 開鏡暗角：中央保持淨空，只壓暗四周（opacity 由 JS 依開鏡進度設定） */
+  #scopeVin {
+    position:absolute; inset:0; opacity:0; pointer-events:none;
+    background:radial-gradient(circle at center, transparent 0 36vmin,
+      rgba(10,25,40,.16) 54vmin, rgba(10,25,40,.5) 82vmin);
+  }
   #hitmark {
     position:absolute; left:50%; top:50%; font-size:27px; font-weight:900; color:#ffd21f;
     transform:translate(-50%,-190%); opacity:0; font-variant-numeric:tabular-nums;
@@ -409,6 +426,7 @@
       <div class="sideLabel" id="pctE">對方 0.0%</div>
     </div>
   </div>
+  <div id="scopeVin"></div>
   <div id="crosshair"></div>
   <div id="ammoBarWrap" aria-hidden="true"><span id="ammoBarLabel">彈藥</span><div id="ammoBarTrack"><div id="ammoBar"></div></div><span id="ammoBarNum">24</span></div>
   <div id="hitmark"></div>
@@ -434,7 +452,7 @@
   </div>
   <div id="hintBar">
     <span class="keyCap">W</span><span class="keyCap">A</span><span class="keyCap">S</span><span class="keyCap">D</span> 移動　滑鼠瞄準<br>
-    按住滑鼠左鍵開槍　<span class="keyCap">空白鍵</span> 跳<br>
+    按住滑鼠左鍵開槍　精準槍按住右鍵開鏡（傷害×2、走路減速）　<span class="keyCap">空白鍵</span> 跳<br>
     <span class="keyCap">Q</span> 換槍　<span class="keyCap">R</span> 換彈匣　<span class="keyCap">E</span> 道具（護盾／漆彈雨）
   </div>
 </div>
@@ -516,7 +534,7 @@
     </div>
     <footer class="menuFoot">
       <div class="howto">
-        <span class="keyCap">W</span><span class="keyCap">A</span><span class="keyCap">S</span><span class="keyCap">D</span> 移動・滑鼠瞄準・左鍵開槍・<span class="keyCap">空白鍵</span> 跳・<span class="keyCap">Q</span> 換槍・<span class="keyCap">R</span> 裝填・<span class="keyCap">E</span> 道具（護盾／漆彈雨）
+        <span class="keyCap">W</span><span class="keyCap">A</span><span class="keyCap">S</span><span class="keyCap">D</span> 移動・滑鼠瞄準・左鍵開槍・精準槍按住右鍵開鏡（2 倍鏡、傷害×2、走路減速）・<span class="keyCap">空白鍵</span> 跳・<span class="keyCap">Q</span> 換槍・<span class="keyCap">R</span> 裝填・<span class="keyCap">E</span> 道具（護盾／漆彈雨）
       </div>
       <button class="bigBtn" id="startBtn" type="button">開始比賽！</button>
     </footer>
@@ -594,13 +612,14 @@ var REGEN_DELAY=5, REGEN_PER_TICK=1, REGEN_TICK=1; // 5 秒沒受傷後，每 1 
      散彈槍   12×6 一次 72，近距離全中≈80 DPS、打 2 下爆，射程最短，遠了散布＋傷害遞減
      連射槍   12×5.7發/秒≈69 DPS，打 9 下爆（約 1.4 秒），射速最快但散布最大，遠了打不中
      步槍     50×1.1發/秒≈53 DPS，打 2 下爆（約 1.0 秒），射速最慢但漆面最大、漆地最快
-     精準槍   45×1.3發/秒≈58 DPS，打 3 下爆（約 1.6 秒），幾乎不散、射程最遠、彈匣最小 */
+     精準槍   45×1.3發/秒≈58 DPS，打 3 下爆（約 1.6 秒），幾乎不散、射程最遠、彈匣最小；
+             只有它能按住右鍵開 2 倍鏡，開鏡狀態下開槍擊中傷害×2（45→90，2 下爆），走路速度減半（放開右鍵恢復） */
 var WEAPONS=[
   {name:'快射小槍', desc:'萬用型・4 下打爆', damage:25, pellets:1, rate:0.37,  spread:0.016,  mag:16, reload:1.0, splat:0.95, speed:30, range:32, grav:1.3,  ball:0.11,  kick:0.012, model:'small'},
   {name:'散彈槍',   desc:'近距離爆發 72', damage:12, pellets:6, rate:0.9,   spread:0.055,  mag:4,  reload:2.0, splat:0.55, speed:26, range:13, grav:1.25, ball:0.09,  kick:0.07,  model:'shotgun', falloff:[5,0.35]},
   {name:'連射槍',   desc:'射速最快・較散', damage:12, pellets:1, rate:0.175, spread:0.06,   mag:40, reload:1.5, splat:0.68, speed:32, range:24, grav:1.3,  ball:0.085, kick:0.006, model:'rapid'},
   {name:'步槍',     desc:'漆面最大・最痛',   damage:50, pellets:1, rate:0.95,  spread:0.012,  mag:6,  reload:1.8, splat:1.95, speed:24, range:28, grav:1.4,  ball:0.21,  kick:0.05,  model:'big'},
-  {name:'精準槍',   desc:'最準・射程最遠', damage:45, pellets:1, rate:0.78,  spread:0.0015, mag:5,  reload:1.6, splat:1.1,  speed:58, range:70, grav:0.6,  ball:0.09,  kick:0.045, model:'sniper'}
+  {name:'精準槍',   desc:'最準・右鍵開鏡', damage:45, pellets:1, rate:0.78,  spread:0.0015, mag:5,  reload:1.6, splat:1.1,  speed:58, range:70, grav:0.6,  ball:0.09,  kick:0.045, model:'sniper'}
 ];
 function fullAmmo(){ return WEAPONS.map(function(w){ return w.mag; }); }
 function weaponHeavy(w){ return w.splat>=1.8; } // 漆面大的槍：粒子噴多一點
@@ -1921,6 +1940,19 @@ viewGun.position.set(0.23,-0.22,-0.5);
 camera.add(viewGun);
 scene.add(camera);
 var gunAnim={recoil:0, dip:0, bob:0};
+/* 精準槍開鏡（2 倍鏡）：按住滑鼠右鍵開鏡、放開回正常視角，只有精準槍能開，
+   其他四把按右鍵沒反應。scopeAmt 是開鏡進度 0~1（平滑縮放用），
+   開鏡狀態下開出的那一發傷害×2（開槍當下決定，放開右鍵後打中也算），
+   開鏡時走路速度減半（跟著 scopeAmt 平滑變化，放開右鍵就恢復正常）。 */
+var BASE_FOV=74;
+var SCOPE_FOV=2*Math.atan(Math.tan(BASE_FOV*Math.PI/360)/2)*180/Math.PI; // 真 2 倍放大 ≈41.3°
+var scopeHeld=false, scopeAmt=0;
+function canScope(){ return WEAPONS[player.weapon].model==='sniper'; }
+function scopeTarget(){
+  return (scopeHeld && canScope() && G.mode==='playing' && !player.dead)?1:0;
+}
+function scopedShot(){ return scopeTarget()===1; }
+function scopeMoveMul(){ return canScope()?lerp(1,0.5,scopeAmt):1; } // 開鏡走路減速：全開鏡約半速，沒開鏡／其他槍不變
 var muzzleTmpV=new THREE.Vector3(); // 彈藥條定位用：槍口世界座標投影到畫面
 
 /* ================= 漆彈 / 粒子 / 牆面漆漬 ================= */
@@ -2406,6 +2438,8 @@ var sfx={
   empty:function(){ tone(1200,900,0.05,'square',0.06); },
   reloadStart:function(){ noiseBurst(0.07,3000,0.1,0,'highpass'); tone(500,300,0.08,'square',0.05,0.05); },
   reloadDone:function(){ noiseBurst(0.07,3000,0.12,0,'highpass'); tone(700,1000,0.09,'square',0.07,0.06); },
+  scope:function(up){ noiseBurst(0.05,2800,0.07,0,'highpass');
+    tone(up?620:920,up?920:620,0.07,'sine',0.045,0.02); },
   swap:function(){ noiseBurst(0.06,2600,0.09,0,'highpass'); tone(600,850,0.07,'square',0.05,0.04); },
   jump:function(){ tone(300,560,0.14,'sine',0.06); },
   pickup:function(){ tone(784,784,0.12,'square',0.09); tone(1046,1046,0.12,'square',0.09,0.1);
@@ -2495,6 +2529,8 @@ function fire(f,origin,dir){
     f.fireCd=0.25; return false;
   }
   f.ammo[f.weapon]--; f.fireCd=w.rate;
+  // 精準槍開鏡狀態下開槍：這一發傷害×2（45→90）；沒開鏡或其他槍維持原傷害，電腦不開鏡
+  var shotDamage=(f.isPlayer && scopedShot())?w.damage*2:w.damage;
   // 一次噴 pellets 發（散彈槍 6 發，其餘 1 發），每發各自散布
   for(var pi=0;pi<w.pellets;pi++){
     var d=dir.clone().normalize();
@@ -2508,7 +2544,7 @@ function fire(f,origin,dir){
     // 雙倍漆生效中：漆面半徑 ×1.42（面積變兩倍）
     projectiles.push({mesh:m,vel:d.multiplyScalar(w.speed),owner:f,
       splat:w.splat*(f.doubleT>0?1.42:1),
-      damage:w.damage,pellets:w.pellets,big:weaponHeavy(w),grav:w.grav,falloff:w.falloff,
+      damage:shotDamage,pellets:w.pellets,big:weaponHeavy(w),grav:w.grav,falloff:w.falloff,
       startPos:origin.clone(),life:w.range/w.speed}); // 飛超過射程就散掉
   }
   var vol=f.isPlayer?1:clamp(1.15-dist2d(f.pos.x,f.pos.z,player.pos.x,player.pos.z)/30,0.15,0.8);
@@ -2979,18 +3015,26 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('keyup',function(e){ keys[e.code]=false; });
 document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 renderer.domElement.addEventListener('mousedown',function(e){
-  if(G.mode==='playing' && e.button===0){ mouseDown=true; dragLook=true; }
+  if(G.mode!=='playing') return;
+  if(e.button===0){ mouseDown=true; dragLook=true; }
+  if(e.button===2 && canScope() && !player.dead){ scopeHeld=true; sfx.scope(true); }
 });
-document.addEventListener('mouseup',function(e){ if(e.button===0){ mouseDown=false; dragLook=false; } });
+document.addEventListener('mouseup',function(e){
+  if(e.button===0){ mouseDown=false; dragLook=false; }
+  if(e.button===2 && scopeHeld){ scopeHeld=false; if(canScope()) sfx.scope(false); }
+});
+window.addEventListener('blur',function(){ mouseDown=false; dragLook=false; scopeHeld=false; });
 document.addEventListener('mousemove',function(e){
   if(G.mode!=='playing' || player.dead) return;
+  // 開鏡時滑鼠靈敏度依放大倍率等比降低，準心在畫面上移動的速度跟沒開鏡一樣好控制
+  var sens=lerp(1,0.5,scopeAmt);
   if(locked){
-    player.yaw-=e.movementX*0.0021;
-    player.pitch=clamp(player.pitch-e.movementY*0.0021,-1.35,1.35);
+    player.yaw-=e.movementX*0.0021*sens;
+    player.pitch=clamp(player.pitch-e.movementY*0.0021*sens,-1.35,1.35);
   } else if(dragLook && e.buttons&1 && e.movementX!==undefined && Math.abs(e.movementX)<60){
     // 沒鎖定滑鼠時的備援：按住拖曳轉視角（開槍同時）
-    player.yaw-=e.movementX*0.004;
-    player.pitch=clamp(player.pitch-e.movementY*0.004,-1.35,1.35);
+    player.yaw-=e.movementX*0.004*sens;
+    player.pitch=clamp(player.pitch-e.movementY*0.004*sens,-1.35,1.35);
   }
 });
 document.addEventListener('pointerlockchange',function(){
@@ -2998,7 +3042,7 @@ document.addEventListener('pointerlockchange',function(){
   if(!locked && G.mode==='playing' && lockWanted){
     G.mode='paused';
     $('pauseScreen').style.display='flex';
-    mouseDown=false;
+    mouseDown=false; scopeHeld=false;
   }
 });
 function requestLock(){
@@ -3061,7 +3105,8 @@ function updateWeaponHUD(){
   var w=WEAPONS[player.weapon];
   var ammo=player.ammo[player.weapon];
   var other=WEAPONS[player.weapon===player.loadout[0]?player.loadout[1]:player.loadout[0]];
-  var dmgText=w.pellets>1?('傷害 '+w.damage+'×'+w.pellets):('傷害 '+w.damage);
+  var dmgText=w.pellets>1?('傷害 '+w.damage+'×'+w.pellets)
+    :(w.model==='sniper'?('傷害 '+w.damage+'（開鏡 '+(w.damage*2)+'）'):('傷害 '+w.damage));
   $('weaponName').innerHTML=w.name+'<small>'+dmgText+'　Q → '+other.name+'</small>';
   $('ammoBig').textContent=ammo;
   $('ammoBig').style.color=ammo===0?'#ff6b6b':'#fff';
@@ -3188,7 +3233,7 @@ function startMatch(){
 }
 function endMatch(){
   G.mode='ended';
-  mouseDown=false; lockWanted=false;
+  mouseDown=false; scopeHeld=false; lockWanted=false;
   if(document.pointerLockElement) document.exitPointerLock();
   recount(); updateScoreHUD();
   var win=G.pctP>G.pctE, tie=Math.abs(G.pctP-G.pctE)<0.05;
@@ -3206,7 +3251,7 @@ function endMatch(){
   if(win) sfx.win(); else if(!tie) sfx.lose(); else sfx.pickup();
 }
 function toMenu(){
-  G.mode='menu'; lockWanted=false; mouseDown=false;
+  G.mode='menu'; lockWanted=false; mouseDown=false; scopeHeld=false;
   if(document.pointerLockElement) document.exitPointerLock();
   $('pauseScreen').style.display='none';
   $('endScreen').style.display='none';
@@ -3282,7 +3327,7 @@ function updatePlayer(dt){
   if(len>1){ ix/=len; iz/=len; }
   var sin=Math.sin(f.yaw), cos=Math.cos(f.yaw);
   // 前方 = (-sin, -cos)，右方 = (cos, -sin)
-  var speed=6.4*(f.speedT>0?1.45:1); // 加速鞋生效中跑更快
+  var speed=6.4*(f.speedT>0?1.45:1)*scopeMoveMul(); // 加速鞋生效中跑更快；精準槍開鏡時走路減半
   var vx=(-sin*iz+cos*ix)*speed;
   var vz=(-cos*iz-sin*ix)*speed;
   moveFighter(f,vx,vz,dt);
@@ -3395,6 +3440,15 @@ function syncMeshes(dt){
   window.__clouds.forEach(function(c){ c.position.x+=dt*0.55; if(c.position.x>75) c.position.x=-75; });
 }
 function updateCamera(dt){
+  // 開鏡進度平滑趨近目標（約 0.15 秒完成），FOV 74→約 41.3 就是 2 倍放大；
+  // 換槍／被打爆／暫停時 scopeTarget 自動歸零，視角自己退回正常
+  var sTarget=scopeTarget();
+  scopeAmt+=clamp(sTarget-scopeAmt,-dt/0.15,dt/0.15);
+  scopeAmt=clamp(scopeAmt,0,1);
+  var wantFov=lerp(BASE_FOV,SCOPE_FOV,scopeAmt);
+  if(Math.abs(camera.fov-wantFov)>0.01){ camera.fov=wantFov; camera.updateProjectionMatrix(); }
+  $('crosshair').classList.toggle('scoped',scopeAmt>0.5);
+  $('scopeVin').style.opacity=scopeAmt.toFixed(3);
   if(G.mode==='menu' || G.mode==='ended'){
     G.menuAngle+=dt*0.07;
     var r=G.mode==='menu'?30:34;
@@ -3420,12 +3474,14 @@ function updateCamera(dt){
   var pose={small:[0.58,0.3,-0.28,-0.85,0.35],big:[0.62,0.36,-0.34,-1.05,0.3],
             sniper:[0.48,0.33,-0.32,-1.05,0.24],rapid:[0.5,0.32,-0.3,-0.95,0.33],
             shotgun:[0.55,0.36,-0.34,-1.0,0.3]}[WEAPONS[player.weapon].model];
-  viewGun.scale.setScalar(pose[0]*(narrow?0.72:1));
+  // 開鏡時槍往中間下方靠並縮小，抵銷 FOV 放大帶來的變大，不擋準心
+  var bobAmp=1-scopeAmt*0.7;
+  viewGun.scale.setScalar(pose[0]*(narrow?0.72:1)*lerp(1,0.52,scopeAmt));
   viewGun.position.set(
-    pose[1]*(narrow?0.63:1)+Math.sin(gunAnim.bob)*0.012*clamp(player.moving/6,0,1),
-    pose[2]-(narrow?0.03:0)-dipCurve*0.34+Math.abs(Math.cos(gunAnim.bob))*0.014*clamp(player.moving/6,0,1),
+    lerp(pose[1]*(narrow?0.63:1),0.1,scopeAmt)+Math.sin(gunAnim.bob)*0.012*clamp(player.moving/6,0,1)*bobAmp,
+    lerp(pose[2]-(narrow?0.03:0),-0.42,scopeAmt)-dipCurve*0.34+Math.abs(Math.cos(gunAnim.bob))*0.014*clamp(player.moving/6,0,1)*bobAmp,
     pose[3]+gunAnim.recoil*0.13);
-  viewGun.rotation.y=pose[4];
+  viewGun.rotation.y=pose[4]*(1-scopeAmt*0.75);
   viewGun.rotation.x=gunAnim.recoil*0.22+reloadTilt;
   // 彈藥條貼在槍口右上方：投影槍口位置到畫面座標當錨點，CSS transform 把整條往右靠槍身，
   // 不擋畫面中間的準心（被打爆時跟槍一起藏起來）
@@ -3699,7 +3755,7 @@ function makeArenaThumbs(){
   // 5 張場地縮圖延到第一幀之後再拍，開場載入不被擋住（拍完已重置回選單狀態）
   requestAnimationFrame(function(){ if(G.mode==='menu') makeArenaThumbs(); });
   viewGun.visible=false;
-  window.PAINT_GAME={G:G,player:player,enemy:enemy,allyBots:allyBots,enemyBots:enemyBots,ARENAS:ARENAS,buildArena:buildArena,resetMatch:resetMatch,getFighters:function(){return activeFighters;},start:startMatch,WEAPONS:WEAPONS,MAX_HP:MAX_HP,hurt:hurt,swapWeapon:swapWeapon,fire:fire,spawnItem:spawnItem,addItem:addItem,applyPickup:applyPickup,activateShield:activateShield,useItemKey:useItemKey,surfaceHeightAt:surfaceHeightAt,walkSurfaceAt:walkSurfaceAt,findNavPath:findNavPath,getObstacles:function(){return obstacles;},getNav:function(){return navNodes;}};
+  window.PAINT_GAME={G:G,player:player,enemy:enemy,allyBots:allyBots,enemyBots:enemyBots,ARENAS:ARENAS,buildArena:buildArena,resetMatch:resetMatch,getFighters:function(){return activeFighters;},start:startMatch,WEAPONS:WEAPONS,MAX_HP:MAX_HP,hurt:hurt,swapWeapon:swapWeapon,fire:fire,spawnItem:spawnItem,addItem:addItem,applyPickup:applyPickup,activateShield:activateShield,useItemKey:useItemKey,surfaceHeightAt:surfaceHeightAt,walkSurfaceAt:walkSurfaceAt,findNavPath:findNavPath,getObstacles:function(){return obstacles;},getNav:function(){return navNodes;},scope:{held:function(){return scopeHeld;},amt:function(){return scopeAmt;},target:scopeTarget,can:canScope,moveMul:scopeMoveMul,fov:function(){return camera.fov;}}};
   loop();
 })();
 })();
