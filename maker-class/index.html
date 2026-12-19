@@ -91,19 +91,45 @@
 </section>
 
 <!-- ★ 軟體下載卡片（只在首頁顯示；網址與文字可在下方修改）-->
-<section id="softBox" class="max-w-6xl mx-auto px-4 mb-10">
-  <a href="http://is.gd/ardset" target="_blank" rel="noopener"
-     class="card hov p-5 flex items-center gap-4 no-underline" style="border-color:rgba(56,189,248,.5)">
-    <div class="w-14 h-14 shrink-0 rounded-xl flex items-center justify-center text-3xl"
-         style="background:rgba(56,189,248,.12);color:var(--accent)">
-      <i class="fa-brands fa-windows"></i>
+<section id="softBox" class="max-w-6xl mx-auto px-4 mb-10 grid md:grid-cols-2 gap-4">
+  <!-- ★ 一鍵安裝版 -->
+  <div class="card p-4" style="border-color:rgba(56,189,248,.5)">
+    <div class="flex items-center gap-3 mb-3">
+      <div class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-2xl"
+           style="background:rgba(56,189,248,.12);color:var(--accent)">
+        <i class="fa-brands fa-windows"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <h3 class="font-bold text-base break-words" data-i18n="softTitle"></h3>
+        <p class="text-xs text-slate-400" data-i18n="softSub"></p>
+      </div>
     </div>
-    <div class="min-w-0 flex-1">
-      <h3 class="font-bold text-lg break-words" data-i18n="softTitle"></h3>
-      <p class="text-xs text-slate-400 break-all"><span data-i18n="softSub"></span>　is.gd/ardset</p>
+    <a href="http://is.gd/ardset" target="_blank" rel="noopener" class="btn btn-main no-underline inline-block">
+      <i class="fa-solid fa-download"></i> <span data-i18n="softBtn"></span>
+    </a>
+  </div>
+
+  <!-- ★ 積木版 Arduino IDE（Windows）：檔案放在 arduino-ide/ 資料夾 -->
+  <div class="card p-4" style="border-color:rgba(56,189,248,.5)">
+    <div class="flex items-center gap-3 mb-3">
+      <div class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-2xl"
+           style="background:rgba(56,189,248,.12);color:var(--accent)">
+        <i class="fa-solid fa-puzzle-piece"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <h3 class="font-bold text-base break-words" data-i18n="ideTitle"></h3>
+        <p class="text-xs text-slate-400" data-i18n="ideSub"></p>
+      </div>
     </div>
-    <i class="fa-solid fa-arrow-up-right-from-square text-slate-400"></i>
-  </a>
+    <div class="flex flex-wrap gap-3">
+      <a href="arduino-ide/arduino-helper-windows-amd64.exe" download class="btn btn-main no-underline">
+        <i class="fa-solid fa-download"></i> <span data-i18n="ideHelper"></span>
+      </a>
+      <a href="arduino-ide/arduino-ide.html" target="_blank" rel="noopener" class="btn btn-ghost no-underline">
+        <i class="fa-solid fa-arrow-up-right-from-square"></i> <span data-i18n="idePage"></span>
+      </a>
+    </div>
+  </div>
 </section>
 
 <!-- ③ 搜尋 + 路徑列（像檔案總管）-->
@@ -230,7 +256,13 @@ const I18N = {
     heroSub:"同學們請在這裡下載課堂需要的檔案。新檔案會自動出現。",
     teacher:"授課老師：可樂老師",
     softTitle:"Arduino+Ardublock+CH340驅動 一鍵安裝版（Windows）",
-    softSub:"點此前往下載",
+    softSub:"含 CH340 驅動，第一次使用先裝這個",
+    softBtn:"前往下載",
+    ideTitle:"積木版 Arduino IDE（Windows）",
+    ideSub:"需先安裝 CH340 驅動（左邊一鍵安裝版有含）。先執行小幫手，再開啟 IDE 網頁貼 Token 燒錄；也可下載後離線使用",
+    ideHelper:"下載小幫手",
+    idePage:"開啟 IDE 網頁",
+    ideSteps:"使用方式：1. 把小幫手放進一個資料夾後執行（第一次需要網路下載編譯工具，之後可離線使用）　2. 點上面的「開啟 IDE 網頁」　3. 把小幫手視窗裡的 Token 貼進網頁，選 COM 埠按燒錄。需先安裝 CH340 驅動（左邊一鍵安裝版有含）。",
     zipRoot:"一次下載全部檔案（ZIP）",
     zipHere:"下載此資料夾全部檔案（ZIP）",
     refresh:"重新整理清單",
@@ -280,7 +312,13 @@ const I18N = {
     heroSub:"Download the files you need for class here. New files appear automatically.",
     teacher:"Instructor: Teacher Cola",
     softTitle:"Arduino + ArduBlock + CH340 Driver One-Click Installer (Windows)",
-    softSub:"Click to download",
+    softSub:"Includes CH340 driver. Install this first.",
+    softBtn:"Download",
+    ideTitle:"Block Arduino IDE (Windows)",
+    ideSub:"Install the CH340 driver first (included in the one-click installer). Run the helper, then open the IDE page and paste the Token to flash. Downloadable for offline use.",
+    ideHelper:"Download Helper",
+    idePage:"Open IDE Page",
+    ideSteps:"How to use: 1. Put the helper in a folder and run it (first run needs internet to fetch the compiler; offline afterwards). 2. Click 'Open IDE Page' above. 3. Paste the Token from the helper window into the page, pick the COM port, and flash. CH340 driver required (included in the one-click installer).",
     zipRoot:"Download All Files (ZIP)",
     zipHere:"Download This Folder (ZIP)",
     refresh:"Refresh List",
