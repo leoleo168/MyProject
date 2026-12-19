@@ -75,6 +75,38 @@ jobs:
               return { ...meta, folder: folderName, previewImg, rawMeta };
             });
 
+            // 2.4 分類（五類固定）與標籤大小寫統一
+            const CATEGORIES = ["小遊戲", "教學輔助", "3D列印工具", "實用工具", "模擬器"];
+            const CATEGORY_KEYWORDS = [
+              ["教學輔助", ["風力車", "自走車", "ESP32-C3", "FreqLab", "檔案下載"]],
+              ["小遊戲", ["上色工坊", "晨報神投手", "動物戰爭", "餃子下落", "海水水族箱", "漆彈", "計程車司機", "圈叉五子棋", "垃圾分類員", "尾流逆襲"]],
+              ["3D列印工具", ["3D列印成本", "生產工單", "JPG 轉 SVG", "剪影鑰匙圈", "透光浮雕", "SculptGL", "STL 縫隙", "花瓶 STL"]],
+              ["實用工具", ["車用音樂", "口袋載具", "行車快速導航", "電阻查詢", "Twitter", "YoYo Replay", "溜溜球表演"]],
+              ["模擬器", ["KATO", "挖土機", "單車工坊"]]
+            ];
+            function normalizeTag(t) {
+              const low = String(t).toLowerCase();
+              if (low === "weclass") return "WeClass";
+              if (low === "pwa") return "PWA";
+              return t;
+            }
+            function inferCategory(proj) {
+              if (proj.category && CATEGORIES.includes(proj.category)) return proj.category;
+              const title = proj.title || "";
+              for (const [cat, keys] of CATEGORY_KEYWORDS) {
+                if (keys.some(k => title.includes(k))) return cat;
+              }
+              const tags = proj.tags || [];
+              if (tags.some(t => t.includes("3D列印"))) return "3D列印工具";
+              if (tags.some(t => t.includes("教學"))) return "教學輔助";
+              if (tags.some(t => t.includes("實用工具"))) return "實用工具";
+              return "小遊戲";
+            }
+            projects.forEach(proj => {
+              proj.tags = [...new Set((proj.tags || []).map(normalizeTag))];
+              proj.category = inferCategory(proj);
+            });
+
             // 2.5 收集所有不重複的 TAG
             const allTags = new Set();
             projects.forEach(p => {
@@ -86,10 +118,11 @@ jobs:
 
             // 生成卡片 HTML
             const cardsHtml = projects.map(p => `
-              <div class="card" data-folder="${p.folder}" data-title="${p.title}" data-date="${p.date}" data-tags="${(p.tags || []).join(",")}">
+              <div class="card" data-folder="${p.folder}" data-title="${p.title}" data-date="${p.date}" data-category="${p.category}" data-tags="${(p.tags || []).join(",")}" data-search="${(p.title + " " + p.description + " " + (p.tags || []).join(" ") + " " + p.category).toLowerCase().replace(/"/g, "")}">
                 <a href="./${p.folder}/" class="card-link-wrapper" target="_blank" rel="noopener noreferrer">
                   <div class="card-img-wrapper">
                     ${p.previewImg ? `<div class="card-img" style="background-image: url(\x27${p.previewImg}\x27);"></div>` : `<div class="card-placeholder"><i class="fa-solid fa-compass-drafting"></i></div>`}
+                    ${(p.tags || []).includes("PWA") ? `<div class="pwa-badge">PWA</div>` : ""}
                     <div class="card-badge"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
                   </div>
                   <div class="card-content">
@@ -320,6 +353,29 @@ jobs:
                   position: relative;
                 }
                 .card.hidden { display: none; }
+                .pwa-badge {
+                  position: absolute; top: 0.75rem; left: 0.75rem;
+                  background: rgba(56, 189, 248, 0.9); color: #0b1120;
+                  font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em;
+                  padding: 0.2rem 0.55rem; border-radius: 9999px; z-index: 2;
+                }
+                .category-bar { margin-bottom: 0.75rem; }
+                .search-wrapper {
+                  display: inline-flex; align-items: center; gap: 0.5rem;
+                  background: var(--bg-card); border: 1px solid var(--border-color);
+                  padding: 0.35rem 0.85rem; border-radius: 9999px;
+                  backdrop-filter: blur(8px); color: var(--text-muted); font-size: 0.85rem;
+                }
+                .search-input {
+                  background: transparent; border: none; outline: none;
+                  color: var(--text-main); font-size: 0.85rem; font-family: inherit; width: 130px;
+                }
+                .search-input::placeholder { color: var(--text-muted); }
+                .category-select {
+                  width: 100%; background: #0f172a; border: 1px solid var(--border-color);
+                  padding: 0.6rem 1rem; border-radius: 10px; color: #fff;
+                  font-size: 0.9rem; outline: none; margin-bottom: 1rem; font-family: inherit;
+                }
                 .card:hover {
                   transform: translateY(-6px);
                   border-color: rgba(56, 189, 248, 0.6);
@@ -531,17 +587,34 @@ jobs:
                   </div>
                 </header>
                 
-                <!-- 工具列：標籤篩選 + 排序選單 -->
+                <!-- 分類篩選（五類） -->
+                <div class="filter-container category-bar" id="category-bar">
+                  <button class="filter-btn category-btn active" data-category="all">
+                    <i class="fa-solid fa-layer-group"></i> <span data-cat-label="all">全部作品</span> <span class="cat-count" data-count="all"></span>
+                  </button>
+                  ${CATEGORIES.map(c => `
+                    <button class="filter-btn category-btn" data-category="${c}">
+                      <span data-cat-label="${c}">${c}</span> <span class="cat-count" data-count="${c}"></span>
+                    </button>
+                  `).join("")}
+                </div>
+
+                <!-- 工具列：標籤篩選 + 搜尋 + 排序選單 -->
                 <div class="toolbar-container">
                   <div class="filter-container" id="filter-bar">
-                    <button class="filter-btn active" data-filter="all">
-                      <i class="fa-solid fa-layer-group"></i> <span data-i18n="filterAll">全部作品</span>
+                    <button class="filter-btn tag-btn active" data-filter="all">
+                      <i class="fa-solid fa-tags"></i> <span data-i18n="filterAllTags">全部標籤</span>
                     </button>
                     ${uniqueTags.map(t => `
-                      <button class="filter-btn" data-filter="${t}">
+                      <button class="filter-btn tag-btn" data-filter="${t}">
                         <span>${t}</span>
                       </button>
                     `).join("")}
+                  </div>
+
+                  <div class="search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="search-input" class="search-input" placeholder="搜尋作品...">
                   </div>
 
                   <div class="sort-wrapper">
@@ -567,8 +640,12 @@ jobs:
               <div class="modal-backdrop" id="tag-modal">
                 <div class="modal-box">
                   <h3 class="modal-title" id="modal-project-title">調整標籤</h3>
-                  <p class="modal-desc">新增或移除此作品的 TAG，儲存後可一鍵同步到 GitHub 的 meta.json。</p>
+                  <p class="modal-desc">選擇分類、新增或移除此作品的 TAG，儲存後可一鍵同步到 GitHub 的 meta.json。</p>
                   
+                  <select id="category-select" class="category-select">
+                    ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("")}
+                  </select>
+
                   <div class="tag-input-group">
                     <input type="text" id="new-tag-input" class="tag-input" placeholder="輸入標籤名稱..." onkeydown="if(event.key===\x27Enter\x27) addTagFromInput()">
                     <button class="btn-add-tag" onclick="addTagFromInput()">新增</button>
@@ -588,12 +665,36 @@ jobs:
                   folder: p.folder,
                   title: p.title,
                   tags: p.tags || [],
+                  category: p.category || "小遊戲",
                   date: p.date || "",
                   rawMeta: p.rawMeta || {}
                 })))};
 
                 let activeFolder = null;
                 let tempTags = [];
+
+                let activeCategory = "all";
+                let activeTag = "all";
+                let searchQuery = "";
+
+                function applyFilters() {
+                  document.querySelectorAll(".card").forEach(card => {
+                    const catOk = activeCategory === "all" || card.getAttribute("data-category") === activeCategory;
+                    const tags = (card.getAttribute("data-tags") || "").split(",");
+                    const tagOk = activeTag === "all" || tags.includes(activeTag);
+                    const searchOk = !searchQuery || (card.getAttribute("data-search") || "").includes(searchQuery);
+                    card.classList.toggle("hidden", !(catOk && tagOk && searchOk));
+                  });
+                }
+
+                function updateCategoryCounts() {
+                  const cards = Array.from(document.querySelectorAll(".card"));
+                  document.querySelectorAll(".cat-count").forEach(el => {
+                    const c = el.getAttribute("data-count");
+                    const n = c === "all" ? cards.length : cards.filter(card => card.getAttribute("data-category") === c).length;
+                    el.textContent = "(" + n + ")";
+                  });
+                }
 
                 // 排序功能
                 function applySorting() {
@@ -645,6 +746,7 @@ jobs:
                   if (!project) return;
 
                   tempTags = [...project.tags];
+                  document.getElementById("category-select").value = project.category || "小遊戲";
                   document.getElementById("modal-project-title").textContent = "調整「" + project.title + "」的標籤";
                   renderModalTags();
                   document.getElementById("tag-modal").classList.add("active");
@@ -683,10 +785,12 @@ jobs:
                   if (!project) return;
 
                   project.tags = [...tempTags];
+                  project.category = document.getElementById("category-select").value;
 
                   const card = document.querySelector(\`.card[data-folder="\${activeFolder}"]\`);
                   if (card) {
                     card.setAttribute("data-tags", tempTags.join(","));
+                    card.setAttribute("data-category", project.category);
                     const tagsContainer = document.getElementById("tags-" + activeFolder);
                     if (tagsContainer) {
                       tagsContainer.innerHTML = tempTags.map(t => \`<span class="tag">\${t}</span>\`).join("");
@@ -694,8 +798,10 @@ jobs:
                   }
 
                   refreshFilterBar();
+                  updateCategoryCounts();
+                  applyFilters();
 
-                  const updatedMeta = { ...project.rawMeta, tags: tempTags };
+                  const updatedMeta = { ...project.rawMeta, category: project.category, tags: tempTags };
                   const jsonStr = JSON.stringify(updatedMeta, null, 2);
 
                   navigator.clipboard.writeText(jsonStr).then(() => {
@@ -726,13 +832,14 @@ jobs:
                   projectsData.forEach(p => p.tags.forEach(t => allTags.add(t)));
                   const sortedTags = Array.from(allTags).sort();
 
+                  if (activeTag !== "all" && !sortedTags.includes(activeTag)) activeTag = "all";
                   const bar = document.getElementById("filter-bar");
                   bar.innerHTML = \`
-                    <button class="filter-btn active" data-filter="all">
-                      <i class="fa-solid fa-layer-group"></i> <span>全部作品</span>
+                    <button class="filter-btn tag-btn \${activeTag === "all" ? "active" : ""}" data-filter="all">
+                      <i class="fa-solid fa-tags"></i> <span>全部標籤</span>
                     </button>
                     \${sortedTags.map(t => \`
-                      <button class="filter-btn" data-filter="\${t}">
+                      <button class="filter-btn tag-btn \${activeTag === t ? "active" : ""}" data-filter="\${t}">
                         <span>\${t}</span>
                       </button>
                     \`).join("")}
@@ -741,28 +848,20 @@ jobs:
                 }
 
                 function bindFilterEvents() {
-                  const filterBtns = document.querySelectorAll(".filter-btn");
-                  const cards = document.querySelectorAll(".card");
-
-                  filterBtns.forEach(btn => {
+                  document.querySelectorAll(".category-btn").forEach(btn => {
                     btn.addEventListener("click", () => {
-                      filterBtns.forEach(b => b.classList.remove("active"));
+                      document.querySelectorAll(".category-btn").forEach(b => b.classList.remove("active"));
                       btn.classList.add("active");
-
-                      const filterValue = btn.getAttribute("data-filter");
-
-                      cards.forEach(card => {
-                        if (filterValue === "all") {
-                          card.classList.remove("hidden");
-                        } else {
-                          const tags = (card.getAttribute("data-tags") || "").split(",");
-                          if (tags.includes(filterValue)) {
-                            card.classList.remove("hidden");
-                          } else {
-                            card.classList.add("hidden");
-                          }
-                        }
-                      });
+                      activeCategory = btn.getAttribute("data-category");
+                      applyFilters();
+                    });
+                  });
+                  document.querySelectorAll(".tag-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                      document.querySelectorAll(".tag-btn").forEach(b => b.classList.remove("active"));
+                      btn.classList.add("active");
+                      activeTag = btn.getAttribute("data-filter");
+                      applyFilters();
                     });
                   });
                 }
@@ -772,6 +871,9 @@ jobs:
                     title: "我的單頁實驗室",
                     subtitle: "共收錄 ${projects.length} 個單頁式互動作品",
                     filterAll: "全部作品",
+                    filterAllTags: "全部標籤",
+                    searchPlaceholder: "搜尋作品...",
+                    categories: { "all": "全部作品", "小遊戲": "小遊戲", "教學輔助": "教學輔助", "3D列印工具": "3D列印工具", "實用工具": "實用工具", "模擬器": "模擬器" },
                     sortBy: "排序：",
                     viewProject: "進入體驗",
                     copied: "已複製信箱！",
@@ -782,6 +884,9 @@ jobs:
                     title: "My Single Page Lab",
                     subtitle: "A collection of ${projects.length} standalone web experiments",
                     filterAll: "All Projects",
+                    filterAllTags: "All Tags",
+                    searchPlaceholder: "Search...",
+                    categories: { "all": "All Projects", "小遊戲": "Games", "教學輔助": "Teaching", "3D列印工具": "3D Printing", "實用工具": "Utilities", "模擬器": "Simulators" },
                     sortBy: "Sort by:",
                     viewProject: "Explore",
                     copied: "Copied!",
@@ -806,6 +911,12 @@ jobs:
                     }
                   });
 
+                  document.querySelectorAll("[data-cat-label]").forEach(el => {
+                    const key = el.getAttribute("data-cat-label");
+                    if (i18n[currentLang].categories[key]) el.textContent = i18n[currentLang].categories[key];
+                  });
+                  document.getElementById("search-input").placeholder = i18n[currentLang].searchPlaceholder;
+
                   // 更新排序選單的文字
                   const select = document.getElementById("sort-select");
                   const opts = i18n[currentLang].sortOpts;
@@ -827,6 +938,11 @@ jobs:
                 document.addEventListener("DOMContentLoaded", () => {
                   bindFilterEvents();
                   applySorting(); // 預設依最新修改排序
+                  updateCategoryCounts();
+                  document.getElementById("search-input").addEventListener("input", (e) => {
+                    searchQuery = e.target.value.trim().toLowerCase();
+                    applyFilters();
+                  });
                 });
               </script>
             </body>
